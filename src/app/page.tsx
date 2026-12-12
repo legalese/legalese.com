@@ -14,8 +14,8 @@ export default function Index() {
   return (
     <main>
       <Alert>
-          Compose L4 with AI and deploy AI skills and MCP tools to Legalese Cloud with our&nbsp;
-          <a href="https://marketplace.visualstudio.com/items?itemName=Legalese.l4-vscode" className="text-accent">VS Code Extension 1.6</a>
+          Auto-formalize rules language with Legalese AI, find gaps and inconsistencies in drafts, and deploy your rules as AI skills and MCP tools to Legalese Cloud with &nbsp;
+          <a href="https://marketplace.visualstudio.com/items?itemName=Legalese.l4-vscode" className="text-accent">VS Code Extension 1.7</a>
       </Alert>
       {/* Hero Section */}
       <div className="relative isolate overflow-hidden bg-gradient-to-br from-white to-amber-50 to-60%">
