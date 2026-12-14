@@ -3,7 +3,7 @@
 // The same reducer serves a live session and one reopened later: a
 // reopened session replays its log from the start.
 
-import { REVIEW_INSTRUCTIONS } from "./review-instructions";
+import { reviewInstructions } from "./review-instructions";
 import type { SessionEvent, SessionState } from "./sessions-client";
 
 /** A comment in the reviewed document that a follow-up replies to. */
@@ -120,8 +120,8 @@ export function formatMessage(text: string, tags: ReplyTag[], notes: ResolveNote
 const INSTRUCTIONS_OPEN = "<review-instructions>";
 const INSTRUCTIONS_CLOSE = "</review-instructions>";
 
-export function firstMessage(text: string): string {
-  return `${INSTRUCTIONS_OPEN}\n${REVIEW_INSTRUCTIONS}\n${INSTRUCTIONS_CLOSE}\n\n${text}`;
+export function firstMessage(text: string, opts: { commons: boolean }): string {
+  return `${INSTRUCTIONS_OPEN}\n${reviewInstructions(opts)}\n${INSTRUCTIONS_CLOSE}\n\n${text}`;
 }
 
 function withoutInstructions(text: string): string {

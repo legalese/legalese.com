@@ -35,6 +35,7 @@ import {
   type TrailEntry,
   type TurnEnd,
 } from "./run-model";
+import { COMMONS_MCP } from "./review-instructions";
 
 const KIND = "debug";
 /** The Legalese AI extension for VS Code. */
@@ -838,7 +839,7 @@ function RunView({
         const created = await client.createSession({
           title: titleFor(launch.file),
           kind: KIND,
-          ...(launch.commons ? { options: { commons: true } } : {}),
+          ...(launch.commons ? { options: { commons: true }, mcpServers: [COMMONS_MCP] } : {}),
           attachments: [{ name, size: launch.file.size, contentType: DOCX_TYPE }],
         });
         const target = created.uploads.attachments.find((u) => u.name === name);
@@ -848,7 +849,9 @@ function RunView({
         await client.postCommand(created.sessionId, {
           type: "message",
           turnId: launch.turnId,
-          text: firstMessage(launch.prompt || "Find the gaps and inconsistencies in this draft."),
+          text: firstMessage(launch.prompt || "Find the gaps and inconsistencies in this draft.", {
+            commons: launch.commons,
+          }),
           attachments: [name],
         });
         setLaunchStatus("Starting Legalese AI…");

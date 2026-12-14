@@ -252,6 +252,8 @@ export class SessionsClient {
     title: string;
     kind: string;
     options?: Record<string, boolean | string>;
+    /** HTTP MCP servers for the session: names and URLs only. */
+    mcpServers?: Array<{ name: string; url: string }>;
     attachments: Array<{ name: string; size: number; contentType: string }>;
   }): Promise<CreateSessionResponse> {
     return this.request("POST", "/sessions", req);
