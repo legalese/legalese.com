@@ -58,7 +58,9 @@ export default function RootLayout({
             "style-src 'self' https://legalese.com 'unsafe-inline'",
             "font-src 'self' https://legalese.com",
             "img-src 'self' https://legalese.com https://workoscdn.com https://*.googleusercontent.com",
-            `connect-src 'self' https://legalese.com https://${SERVICE_DOMAIN} https://ai.${SERVICE_DOMAIN} https://*.workos.com`,
+            // sessions.*: Legalese AI sessions (/debug). The bucket host
+            // serves the pre-signed upload and download links of a session.
+            `connect-src 'self' https://legalese.com https://${SERVICE_DOMAIN} https://ai.${SERVICE_DOMAIN} https://sessions.${SERVICE_DOMAIN} https://legalese-cloud-sessions-prod.s3.us-west-2.amazonaws.com https://*.workos.com`,
             "frame-src 'self' https://legalese.com https://play.legalese.com https://*.workos.com",
             "object-src 'none'",
             "base-uri 'self' https://legalese.com",

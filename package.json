@@ -18,6 +18,7 @@
     "@workos-inc/widgets": "^1.20.0",
     "classnames": "^2.5.1",
     "date-fns": "^3.3.1",
+    "fflate": "0.8.4",
     "gray-matter": "^4.0.3",
     "katex": "^0.17.0",
     "next": "^16.1.1",
