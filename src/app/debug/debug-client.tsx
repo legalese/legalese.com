@@ -36,6 +36,7 @@ import {
   type TurnEnd,
 } from "./run-model";
 import { COMMONS_MCP } from "./review-instructions";
+import { sealMcpCredentials } from "./seal";
 
 const KIND = "debug";
 /** The Legalese AI extension for VS Code. */
@@ -821,6 +822,13 @@ function RunView({
   const [editsFor, setEditsFor] = useState<string | null>(null);
 
   const cursorRef = useRef("0");
+  /** The key the session's running task published, and the last key the
+   *  Commons server's (empty) credentials were sealed to: each run has its
+   *  own key, and connects Commons once it has them. */
+  const taskKeyRef = useRef<string | null>(null);
+  const sealedForRef = useRef<string | null>(null);
+  const commonsRef = useRef(info.commons);
+  commonsRef.current = info.commons;
   /** True while this page is starting the task: a sleeping state is
    *  expected then, and doesn't end the turn. */
   const holdRef = useRef(!!launch);
@@ -918,9 +926,33 @@ function RunView({
         if (s.events && s.events.length > 0) {
           const events = s.events;
           setModel((m) => events.reduce(applyEvent, m));
+          for (const ev of events) {
+            if (ev.type === "session-state") {
+              taskKeyRef.current = typeof ev.publicKey === "string" ? ev.publicKey : null;
+            }
+          }
         }
         if (s.cursor) cursorRef.current = s.cursor;
         if (s.state) setState(s.state);
+        const key = taskKeyRef.current;
+        if (
+          key &&
+          !s.more &&
+          commonsRef.current &&
+          sealedForRef.current !== key &&
+          s.state &&
+          ACTIVE.includes(s.state)
+        ) {
+          sealedForRef.current = key;
+          void sealMcpCredentials(key, sid, { servers: [{ name: COMMONS_MCP.name, headers: {} }] })
+            .then((sealed) =>
+              client.postCommand(sid, { type: "mcp-credentials", sealed }).catch(() => {
+                // Try again with the next poll.
+                if (sealedForRef.current === key) sealedForRef.current = null;
+              }),
+            )
+            .catch(() => undefined);
+        }
         setNotice(null);
         // The task stopped with a turn open (it was stopped, or it failed):
         // close the turn, so the page takes a new message.
