@@ -25,6 +25,7 @@ import {
   addPending,
   applyEvent,
   doneText,
+  firstMessage,
   formatMessage,
   lastParagraph,
   type DocVersion,
@@ -847,7 +848,7 @@ function RunView({
         await client.postCommand(created.sessionId, {
           type: "message",
           turnId: launch.turnId,
-          text: launch.prompt || "Find the gaps and inconsistencies in this draft.",
+          text: firstMessage(launch.prompt || "Find the gaps and inconsistencies in this draft."),
           attachments: [name],
         });
         setLaunchStatus("Starting Legalese AI…");

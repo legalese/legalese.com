@@ -3,6 +3,7 @@
 // The same reducer serves a live session and one reopened later: a
 // reopened session replays its log from the start.
 
+import { REVIEW_INSTRUCTIONS } from "./review-instructions";
 import type { SessionEvent, SessionState } from "./sessions-client";
 
 /** A comment in the reviewed document that a follow-up replies to. */
@@ -111,9 +112,29 @@ export function formatMessage(text: string, tags: ReplyTag[], notes: ResolveNote
   return [...lines, text].filter(Boolean).join("\n");
 }
 
-/** The text and reply tags of a message, without the resolve lines. */
+// ── The first message ───────────────────────────────────────────────
+//
+// The first message carries the review instructions ahead of the
+// reader's words, between these tags. The trail shows only the words.
+
+const INSTRUCTIONS_OPEN = "<review-instructions>";
+const INSTRUCTIONS_CLOSE = "</review-instructions>";
+
+export function firstMessage(text: string): string {
+  return `${INSTRUCTIONS_OPEN}\n${REVIEW_INSTRUCTIONS}\n${INSTRUCTIONS_CLOSE}\n\n${text}`;
+}
+
+function withoutInstructions(text: string): string {
+  if (!text.startsWith(`${INSTRUCTIONS_OPEN}\n`)) return text;
+  const end = text.indexOf(`\n${INSTRUCTIONS_CLOSE}`);
+  if (end < 0) return text;
+  return text.slice(end + INSTRUCTIONS_CLOSE.length + 1).replace(/^\n+/, "");
+}
+
+/** The text and reply tags of a message, without the review instructions
+ *  and the resolve lines. */
 export function parseMessage(text: string): { text: string; tags: ReplyTag[] } {
-  const lines = text.split("\n");
+  const lines = withoutInstructions(text).split("\n");
   const tags: ReplyTag[] = [];
   while (lines.length > 0) {
     const m = TAG_LINE.exec(lines[0]);
