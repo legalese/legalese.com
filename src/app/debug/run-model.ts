@@ -289,7 +289,8 @@ export function applyEvent(m: RunModel, ev: SessionEvent): RunModel {
       return callId && question ? { ...m, question: { callId, question } } : m;
     }
     case "auth-required":
-      return { ...m, authRequired: true };
+      // An MCP server's sign-in is for Legalese AI for VS Code to answer.
+      return ev.reason === "mcp" ? m : { ...m, authRequired: true };
     case "git-committed":
       return m.committed ? m : { ...m, committed: true };
     case "session-state": {

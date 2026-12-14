@@ -76,8 +76,7 @@ export type CommandPayload =
   | { type: "message"; turnId: string; text: string; attachments?: string[] }
   | { type: "inject"; turnId: string; text: string }
   | { type: "abort"; turnId: string }
-  | { type: "answer"; callId: string; answer: string }
-  | { type: "mcp-credentials"; sealed: string };
+  | { type: "answer"; callId: string; answer: string };
 
 export class SessionsError extends Error {
   constructor(
