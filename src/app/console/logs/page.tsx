@@ -33,7 +33,7 @@ export default function LogsPage() {
   const [expandedTs, setExpandedTs] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
-  const newestTsRef = useRef<string | undefined>();
+  const newestTsRef = useRef<string | undefined>(undefined);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Keep ref in sync with latest entry timestamp (+1ms to avoid duplicates)
