@@ -1006,12 +1006,6 @@
   color: var(--g900);
   background: transparent;
 }
-.dbg .ctags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 4px 0 2px;
-}
 .dbg .submit-btn {
   display: inline-flex;
   align-items: center;
@@ -1178,40 +1172,6 @@
 .dbg .turnend .dlwrap {
   margin-top: 10px;
 }
-.dbg .rtag {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  background: #fff8c5;
-  border: 1px solid #efdf86;
-  border-radius: 999px;
-  padding: 2px 8px;
-  color: var(--g700);
-  white-space: nowrap;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.dbg .rtag b {
-  font-weight: 600;
-}
-.dbg .rtag svg {
-  flex: none;
-  color: var(--g500);
-}
-.dbg .rtag button {
-  border: 0;
-  background: none;
-  color: var(--g400);
-  cursor: pointer;
-  padding: 0 0 0 2px;
-  font-size: 11px;
-}
-.dbg .rtag button:hover {
-  color: var(--g700);
-}
-
 /* ── Document pane ── */
 .dbg .docpane {
   flex: 0 0 0%;
@@ -1268,32 +1228,16 @@
   padding: 4px 12px;
   font-size: 13px;
 }
-.dbg .legend {
-  display: flex;
-  gap: 12px;
-  color: var(--g500);
-  font-size: 12px;
-}
-.dbg .legend ins,
-.dbg .legend del {
-  font-family: Cambria, Georgia, serif;
-  font-size: 13px;
-  color: var(--accent);
-}
-.dbg .legend ins {
-  text-decoration: underline;
-}
-.dbg .legend del {
-  text-decoration: line-through;
-}
-.dbg .legend .lc {
-  background: #fff27a;
-  padding: 0 2px;
-}
 .dbg .dcanvas {
   flex: 1;
   overflow: auto;
   position: relative;
+}
+/* folio's editor fills the pane and scrolls itself. */
+.dbg .folio-host {
+  position: absolute;
+  inset: 0;
+  font-size: 13px;
 }
 .dbg .dopen {
   position: absolute;

@@ -1,13 +1,13 @@
 "use client";
 
 import "./debug.css";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useConsole } from "../console/console-context";
 import { OrgSetup } from "../console/org-setup";
 import { SectionSpinner } from "../console/section-spinner";
 import { startLogin } from "@/lib/auth-login";
 import { HowItWorks } from "./how-it-works";
-import { DocView, type CommentRef } from "./doc-view";
+import { DocView, type DocHandle } from "./doc-view";
 import { saveForm, takeForm } from "./draft-store";
 import {
   CLOUD_SESSIONS_PERMISSION,
@@ -24,13 +24,12 @@ import {
   EMPTY_RUN,
   addPending,
   applyEvent,
+  baseName,
   doneText,
   firstMessage,
-  formatMessage,
+  followUp,
   lastParagraph,
   type DocVersion,
-  type ReplyTag,
-  type ResolveNote,
   type RunModel,
   type TrailEntry,
   type TurnEnd,
@@ -49,36 +48,6 @@ function cloneLink(sid: string): string {
   return `vscode://${EXTENSION_ID}/cloud-session?sid=${encodeURIComponent(sid)}&action=clone`;
 }
 const SID_RE = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
-
-/** A comment the reader marked resolved, or opened again, in the browser. */
-interface CommentEdit {
-  resolved: boolean;
-  clause?: string;
-  label: string;
-}
-
-/** The reader's edits to the latest version, and what Legalese AI was told,
- *  kept across reloads. */
-function editsKey(sid: string): string {
-  return `legalese-debug-edits:${sid}`;
-}
-function loadEdits(sid: string): { edits: Record<string, CommentEdit>; told: Record<string, boolean> } {
-  try {
-    const v = JSON.parse(localStorage.getItem(editsKey(sid)) ?? "null") as {
-      edits?: Record<string, CommentEdit>;
-      told?: Record<string, boolean>;
-    } | null;
-    const edits: Record<string, CommentEdit> = {};
-    for (const [id, e] of Object.entries(v?.edits ?? {})) {
-      if (e && typeof e.resolved === "boolean" && typeof e.label === "string") edits[id] = e;
-    }
-    const told: Record<string, boolean> = {};
-    for (const [id, t] of Object.entries(v?.told ?? {})) if (typeof t === "boolean") told[id] = t;
-    return { edits, told };
-  } catch {
-    return { edits: {}, told: {} };
-  }
-}
 
 function saveBytes(bytes: ArrayBuffer, name: string) {
   const url = URL.createObjectURL(new Blob([bytes], { type: DOCX_TYPE }));
@@ -139,15 +108,6 @@ function DocIcon({ size = 11 }: { size?: number }) {
     <svg width={size} height={(size * 16) / 14} viewBox="0 0 14 16" fill="none" stroke="currentColor" strokeWidth="1.4">
       <path d="M2 1.5h6.5L12.5 5.5V14a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5Z" />
       <path d="M8.5 1.5V5.5h4" />
-    </svg>
-  );
-}
-
-function ReplyIcon() {
-  return (
-    <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 4 2 8l4 4" />
-      <path d="M2 8h7a5 5 0 0 1 5 5v1" />
     </svg>
   );
 }
@@ -310,21 +270,6 @@ function RestMark() {
   );
 }
 
-export function TagChip({ tag, onRemove }: { tag: ReplyTag; onRemove?: () => void }) {
-  return (
-    <span className="rtag" title={tag.label}>
-      <ReplyIcon />
-      {tag.clause && <b>{tag.clause}</b>}
-      <span>{tag.clause ? `· ${tag.label}` : tag.label}</span>
-      {onRemove && (
-        <button type="button" aria-label="Remove" onClick={onRemove}>
-          ✕
-        </button>
-      )}
-    </span>
-  );
-}
-
 // ── The page ────────────────────────────────────────────────────────
 
 interface Form {
@@ -466,6 +411,7 @@ export function DebugClient({ discordUrl }: { discordUrl?: string | null }) {
         key={launch ? launch.turnId : sid ?? ""}
         sid={sid}
         launch={launch}
+        author={readerName(session?.user)}
         onSessionCreated={onSessionCreated}
         onBack={back}
         onLaunchFailed={() => {
@@ -778,22 +724,32 @@ function History({ owner, onOpen }: { owner: string | null; onOpen: (sid: string
 
 const ACTIVE: SessionState[] = ["starting", "running", "busy", "waiting"];
 
+/** The reader's name, as Word shows it on their changes and replies. */
+function readerName(
+  user: { email: string; firstName: string | null; lastName: string | null } | undefined,
+): string {
+  const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim();
+  return name || user?.email.split("@")[0] || "Reader";
+}
+
 function RunView({
   sid,
   launch,
+  author,
   onSessionCreated,
   onBack,
   onLaunchFailed,
 }: {
   sid: string | null;
   launch: Launch | null;
+  author: string;
   onSessionCreated: (sid: string) => void;
   onBack: () => void;
   onLaunchFailed: () => void;
 }) {
   const [model, setModel] = useState<RunModel>(() =>
     launch
-      ? addPending(EMPTY_RUN, launch.turnId, launch.prompt, [], [
+      ? addPending(EMPTY_RUN, launch.turnId, launch.prompt, [
           { name: draftName(launch.file), size: launch.file.size },
         ])
       : EMPTY_RUN,
@@ -810,7 +766,6 @@ function RunView({
   /** Set when the task couldn't start; the page offers to try again. */
   const [startError, setStartError] = useState<string | null>(null);
   const [text, setText] = useState("");
-  const [tags, setTags] = useState<ReplyTag[]>([]);
   const [sending, setSending] = useState(false);
 
   // The document pane
@@ -821,14 +776,13 @@ function RunView({
   const replayed = useRef(false);
   /** A version the reader chose to look at; null follows the latest. */
   const [pinned, setPinned] = useState<DocVersion | null>(null);
-  /** The reader's own changes to the shown document. */
-  const [edits, setEdits] = useState<Record<string, CommentEdit>>({});
-  /** Comments in the shown document, as its file has them. */
-  const [docComments, setDocComments] = useState<Record<string, CommentRef>>({});
-  /** What Legalese AI was last told about each comment: resolved or not. */
-  const [told, setTold] = useState<Record<string, boolean>>({});
-  /** The session whose saved edits are loaded; nothing is saved before. */
-  const [editsFor, setEditsFor] = useState<string | null>(null);
+  /** The pane differs from the version it shows: the reader edited it. */
+  const [edited, setEdited] = useState(false);
+  /** Edits Legalese AI hasn't had yet: they go with the next message. */
+  const [unsent, setUnsent] = useState(false);
+  /** Bumped to load the shown version again, without the reader's edits. */
+  const [docKey, setDocKey] = useState(0);
+  const docHandle = useRef<DocHandle | null>(null);
 
   const cursorRef = useRef("0");
   /** True while this page is starting the task: a sleeping state is
@@ -984,43 +938,34 @@ function RunView({
   const latestPath = model.latest?.path ?? null;
   const shownVersion = pinned ?? model.latest;
   const shownPath = shownVersion?.path ?? null;
-  const edited = Object.keys(edits).length > 0;
-  const resolvedMap = useMemo(
-    () => Object.fromEntries(Object.entries(edits).map(([id, e]) => [id, e.resolved])),
-    [edits],
-  );
 
-  // New work from Legalese AI shows as it lands. Edits made while looking
-  // at an older version go with it; edits to the latest carry over.
+  // New work from Legalese AI shows as it lands, unless the reader has
+  // edits it hasn't had yet: then the pane keeps the version they edit
+  // (onEdit pinned it), and the turn's button offers the new one.
   const lastLatest = useRef(latestPath);
   useEffect(() => {
     if (lastLatest.current === latestPath) return;
     lastLatest.current = latestPath;
-    if (pinned) {
-      setPinned(null);
-      setEdits({});
-    }
-  }, [latestPath, pinned]);
+    if (pinned && !unsent) setPinned(null);
+  }, [latestPath, pinned, unsent]);
 
-  // Edits to the latest version survive a reload.
+  // A newly loaded document has no edits.
   useEffect(() => {
-    if (!sid) return;
-    const saved = loadEdits(sid);
-    setEdits(saved.edits);
-    setTold(saved.told);
-    setEditsFor(sid);
-  }, [sid]);
-  useEffect(() => {
-    if (!sid || editsFor !== sid) return;
-    try {
-      const keep = pinned ? {} : edits;
-      if (Object.keys(keep).length || Object.keys(told).length)
-        localStorage.setItem(editsKey(sid), JSON.stringify({ edits: keep, told }));
-      else localStorage.removeItem(editsKey(sid));
-    } catch {
-      // Storage full or blocked: the edits last as long as the page.
-    }
-  }, [sid, editsFor, edits, told, pinned]);
+    setEdited(false);
+    setUnsent(false);
+  }, [doc, docKey]);
+
+  const onDocHandle = useCallback((h: DocHandle | null) => {
+    docHandle.current = h;
+  }, []);
+
+  const shownVersionRef = useRef(shownVersion);
+  shownVersionRef.current = shownVersion;
+  const onDocEdit = useCallback(() => {
+    setEdited(true);
+    setUnsent(true);
+    setPinned((p) => p ?? shownVersionRef.current);
+  }, []);
 
   useEffect(() => {
     if (!sid || !shownPath) return;
@@ -1112,7 +1057,7 @@ function RunView({
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
-  }, [text, tags.length]);
+  }, [text]);
 
   // ── Actions ──
   /** Start the session's task again (a new agent key, a new run). */
@@ -1133,19 +1078,15 @@ function RunView({
     }
   }
 
-  /** Comments whose resolved state Legalese AI hasn't heard about. Edits
-   *  made while looking at an older version stay with that look. */
-  function pendingNotes(): ResolveNote[] {
-    if (pinned) return [];
-    const notes: ResolveNote[] = [];
-    for (const id of new Set([...Object.keys(edits), ...Object.keys(told)])) {
-      const inFile = !!docComments[id]?.done;
-      const wanted = edits[id]?.resolved ?? inFile;
-      if (wanted === (told[id] ?? inFile)) continue;
-      const ref = edits[id] ?? docComments[id];
-      notes.push({ commentId: id, clause: ref?.clause, label: ref?.label ?? "", resolved: wanted });
-    }
-    return notes;
+  /** The reader's edited copy, saved by the editor and put in the
+   *  session's files for the next turn; its path there. */
+  async function uploadEdits(): Promise<string | undefined> {
+    if (!sid || !unsent) return undefined;
+    const bytes = await docHandle.current?.save();
+    if (!bytes) throw new SessionsError(0, "save_failed", "Your edits couldn't be saved. Try again.");
+    const path = `data/${fileName.replace(/\.docx$/i, "")}-edited.docx`;
+    await client.addFile(sid, path, new Blob([bytes], { type: DOCX_TYPE }));
+    return path;
   }
 
   async function send() {
@@ -1153,32 +1094,32 @@ function RunView({
     if (!sid || !body || sending) return;
     setSending(true);
     setNotice(null);
-    const notes = model.question ? [] : pendingNotes();
     try {
       if (model.question) {
         await client.postCommand(sid, { type: "answer", callId: model.question.callId, answer: body });
-        setModel((m) => addPending({ ...m, question: null }, m.activeTurnId ?? "", body, []));
+        setModel((m) => addPending({ ...m, question: null }, m.activeTurnId ?? "", body));
       } else if (model.activeTurnId) {
-        const msg = formatMessage(body, tags, notes);
-        await client.postCommand(sid, { type: "inject", turnId: model.activeTurnId, text: msg });
-        setModel((m) => addPending(m, m.activeTurnId ?? "", body, tags));
+        // The reader's edits wait for the next turn: the file is read at
+        // the start of one.
+        await client.postCommand(sid, { type: "inject", turnId: model.activeTurnId, text: body });
+        setModel((m) => addPending(m, m.activeTurnId ?? "", body));
       } else {
         const turnId = newTurnId();
+        const editedPath = await uploadEdits();
         const needsStart = state === "sleeping" || state === "parked" || model.authRequired;
         if (needsStart) holdRef.current = true;
         try {
-          await client.postCommand(sid, { type: "message", turnId, text: formatMessage(body, tags, notes) });
+          await client.postCommand(sid, { type: "message", turnId, text: followUp(body, editedPath) });
         } catch (err) {
           holdRef.current = false;
           throw err;
         }
-        setModel((m) => addPending({ ...m, activeTurnId: turnId }, turnId, body, tags));
+        if (editedPath) setUnsent(false);
+        const files = editedPath ? [{ name: baseName(editedPath) }] : [];
+        setModel((m) => addPending({ ...m, activeTurnId: turnId }, turnId, body, files));
         if (needsStart) await ensureRunning(true);
       }
       setText("");
-      setTags([]);
-      if (notes.length > 0)
-        setTold((t) => ({ ...t, ...Object.fromEntries(notes.map((n) => [n.commentId, n.resolved])) }));
       wakeRef.current();
     } catch (err) {
       setNotice(errorText(err));
@@ -1197,41 +1138,10 @@ function RunView({
     }
   }
 
-  function addTag(c: CommentRef) {
-    setTags((list) =>
-      list.some((t) => t.commentId === c.id)
-        ? list
-        : [...list, { commentId: c.id, clause: c.clause, label: c.label }],
-    );
-    window.setTimeout(() => boxRef.current?.focus(), 0);
-  }
-
-  function resolveComment(c: CommentRef, resolved: boolean) {
-    setEdits((cur) => {
-      const next = { ...cur };
-      if (!!c.done === resolved) delete next[c.id];
-      else next[c.id] = { resolved, clause: c.clause, label: c.label };
-      return next;
-    });
-  }
-
-  // A new file is shown: drop edits it already agrees with, or whose
-  // comment it doesn't have.
-  function onDocComments(list: CommentRef[]) {
-    const byId = Object.fromEntries(list.map((c) => [c.id, c]));
-    setDocComments(byId);
-    setEdits((cur) => {
-      const next = Object.fromEntries(
-        Object.entries(cur).filter(([id, e]) => byId[id] && !!byId[id].done !== e.resolved),
-      );
-      return Object.keys(next).length === Object.keys(cur).length ? cur : next;
-    });
-  }
-
   /** Shows a version exactly as Legalese AI wrote it. */
   function showVersion(v: DocVersion) {
-    setEdits({});
     setPinned(v.path === latestPath ? null : v);
+    setDocKey((k) => k + 1);
   }
 
   async function versionBytes(v: DocVersion): Promise<ArrayBuffer> {
@@ -1243,38 +1153,36 @@ function RunView({
     return bytes;
   }
 
+  function reviewName(v: DocVersion | null, edits: boolean): string {
+    const base = fileName.replace(/\.docx$/i, "");
+    const n = v?.version ? ` ${v.version}` : "";
+    return `${base} (Legalese review${n}${edits ? ", edited" : ""}).docx`;
+  }
+
   async function downloadVersion(v: DocVersion) {
     if (!sid) return;
     try {
-      const base = fileName.replace(/\.docx$/i, "");
-      saveBytes(await versionBytes(v), `${base} (Legalese review${v.version ? ` ${v.version}` : ""}).docx`);
+      saveBytes(await versionBytes(v), reviewName(v, false));
     } catch (err) {
       setNotice(errorText(err));
     }
   }
 
-  /** The shown version with the reader's edits. */
+  /** The pane's document, with the reader's edits. */
   async function downloadEdited() {
-    if (!sid || !shownVersion) return;
     try {
-      const [{ applyCommentEdits }, bytes] = await Promise.all([
-        import("./docx-edits"),
-        versionBytes(shownVersion),
-      ]);
-      const out = applyCommentEdits(bytes, resolvedMap);
-      const base = fileName.replace(/\.docx$/i, "");
-      const v = shownVersion.version;
-      saveBytes(out, `${base} (Legalese review${v ? ` ${v}` : ""}, edited).docx`);
-    } catch (err) {
-      setNotice(err instanceof SessionsError ? err.message : "Couldn't make the edited document. Try again.");
+      const bytes = await docHandle.current?.save();
+      if (!bytes) throw new Error("save");
+      saveBytes(bytes, reviewName(shownVersion, true));
+    } catch {
+      setNotice("The edited document couldn't be saved. Try again.");
     }
   }
 
   // ── Render ──
-  const showStop = busy && !!model.activeTurnId && !text.trim() && tags.length === 0 && !model.question;
+  const showStop = busy && !!model.activeTurnId && !text.trim() && !model.question;
   const canSend = !!sid && !!text.trim() && !sending && !fatal && launchStatus === null;
   const counts = shownVersion;
-  const resolvedCount = Object.values(edits).filter((e) => e.resolved).length;
 
   // Turns in order, with the end of each finished turn after its messages;
   // the last end shows in the status area instead.
@@ -1363,19 +1271,15 @@ function RunView({
         </div>
         <div className="cwrap">
           {notice && <div className="chint" style={{ color: "#b45309", marginBottom: 6 }}>{notice}</div>}
+          {unsent && !notice && (
+            <div className="chint" style={{ marginBottom: 6 }}>
+              {busy
+                ? "Your edits to the document go to Legalese AI with your next message, once it has finished."
+                : "Your edits to the document go to Legalese AI with your next message."}
+            </div>
+          )}
           <div className="composer">
             <div className="cmain">
-              {tags.length > 0 && (
-                <div className="ctags">
-                  {tags.map((t) => (
-                    <TagChip
-                      key={t.commentId}
-                      tag={t}
-                      onRemove={() => setTags((list) => list.filter((x) => x.commentId !== t.commentId))}
-                    />
-                  ))}
-                </div>
-              )}
               <textarea
                 ref={boxRef}
                 rows={1}
@@ -1429,20 +1333,14 @@ function RunView({
               {model.latest && shownVersion.version < model.latest.version ? ` of ${model.latest.version}` : ""}
             </span>
           )}
-          {counts && (counts.changes !== undefined || counts.comments !== undefined) && (
+          {counts && (
             <span className="dcount">
-              {counts.changes ?? 0} change{counts.changes === 1 ? "" : "s"} · {counts.comments ?? 0} comment
+              {counts.changes} change{counts.changes === 1 ? "" : "s"} · {counts.comments} comment
               {counts.comments === 1 ? "" : "s"}
-              {resolvedCount > 0 ? ` · ${resolvedCount} resolved` : ""}
             </span>
           )}
-          <span className="legend">
-            <ins>Inserted</ins>
-            <del>Deleted</del>
-            <span className="lc">Commented</span>
-          </span>
           <span className="spacer" />
-          {edited && shownVersion && (
+          {edited && (
             <button type="button" className="btn ddl" onClick={() => void downloadEdited()}>
               <DownloadIcon />
               Download .docx
@@ -1456,12 +1354,18 @@ function RunView({
           </div>
           {doc && (
             <DocView
+              key={`${doc.path}#${docKey}`}
               bytes={doc.bytes}
-              name={doc.path}
-              edits={resolvedMap}
-              onComments={onDocComments}
-              onReply={addTag}
-              onResolve={resolveComment}
+              author={author}
+              onHandle={onDocHandle}
+              onEdit={onDocEdit}
+              onError={(message) => setNotice(`The document couldn't be shown: ${message}`)}
+              loading={
+                <div className="dopen show">
+                  <SectionSpinner size={40} />
+                  Opening the document…
+                </div>
+              }
             />
           )}
         </div>
@@ -1485,13 +1389,6 @@ function Entry({
         {first ? "" : "Follow-up · "}
         {timeFormat.format(new Date(entry.ts))}
       </div>
-      {entry.tags.length > 0 && (
-        <div className="chips">
-          {entry.tags.map((t) => (
-            <TagChip key={t.commentId} tag={t} />
-          ))}
-        </div>
-      )}
       {entry.text && <div className="text">{entry.text}</div>}
       {(entry.attachments.length > 0 || (first && commons)) && (
         <div className="chips">

@@ -332,6 +332,20 @@ export class SessionsClient {
     });
   }
 
+  /** Put a Word file in the session's files at `path` (under `data/`),
+   *  replacing one there. It arrives before the next queued message. */
+  async addFile(sid: string, path: string, file: Blob): Promise<void> {
+    const files = `/sessions/${encodeURIComponent(sid)}/files`;
+    const batch = await this.request<{
+      batchId: string;
+      uploads: Array<{ path: string } & PresignedUpload>;
+    }>("POST", files, { files: [{ path, size: file.size, contentType: DOCX_TYPE }] });
+    const target = batch.uploads.find((u) => u.path === path);
+    if (!target) throw new SessionsError(0, "bad_response");
+    await this.upload(target, file);
+    await this.request("POST", `${files}/${encodeURIComponent(batch.batchId)}/commit`);
+  }
+
   /** The bytes of a Word file in the session, by its path there. */
   async download(sid: string, path: string): Promise<ArrayBuffer> {
     const link = await this.request<{ url: string }>(

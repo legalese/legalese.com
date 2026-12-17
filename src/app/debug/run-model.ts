@@ -6,22 +6,6 @@
 import { reviewInstructions } from "./review-instructions";
 import type { SessionEvent, SessionState } from "./sessions-client";
 
-/** A comment in the reviewed document that a follow-up replies to. */
-export interface ReplyTag {
-  commentId: string;
-  clause?: string;
-  label: string;
-}
-
-/** A comment the reader marked resolved, or reopened, since Legalese AI
- *  last heard about it. */
-export interface ResolveNote {
-  commentId: string;
-  clause?: string;
-  label: string;
-  resolved: boolean;
-}
-
 /** A version of the reviewed document: a file Legalese AI's review tool
  *  wrote in the session, by its path there. */
 export interface DocVersion {
@@ -41,7 +25,7 @@ export interface TrailEntry {
   turnId: string;
   ts: number;
   text: string;
-  tags: ReplyTag[];
+  /** Files with the message: the draft, or the reader's edited copy. */
   attachments: Array<{ name: string; size?: number }>;
   /** Sent from this page and not yet echoed by the session. */
   pending?: boolean;
@@ -89,29 +73,17 @@ export const EMPTY_RUN: RunModel = {
   state: null,
 };
 
-// ── Comment lines in message text ───────────────────────────────────
+// ── The reader's edits ──────────────────────────────────────────────
 //
-// A follow-up carries one line per comment ahead of its text, which
-// Legalese AI reads. Comments the reader resolved or reopened come first,
-// then the ones the follow-up replies to, which the trail shows as tags:
-//   [Resolved comment 5 on clause 2.2: “Notice periods differ”]
-//   [Reply to comment 3 on clause 9.3: “Wrong cross-reference”]
+// When the reader has edited the document, their next message carries the
+// edited file, uploaded to the session, and starts with a line naming it:
+//   [Edited document: data/Lease-edited.docx]
+// The trail shows the file as an attachment instead.
 
-const TAG_LINE =
-  /^\[Reply to comment ([A-Za-z0-9_.:-]{1,64})(?: on clause ([^:\]\n]{1,40}))?: “([^”\n]{0,200})”\]$/;
-const NOTE_LINE =
-  /^\[(?:Resolved|Reopened) comment [A-Za-z0-9_.:-]{1,64}(?: on clause [^:\]\n]{1,40})?: “[^”\n]{0,200}”\]$/;
+const EDITED_LINE = /^\[Edited document: ([^\]\n]{1,1024}\.docx)\]$/;
 
-function commentLine(verb: string, c: { commentId: string; clause?: string; label: string }): string {
-  return `[${verb} comment ${c.commentId}${c.clause ? ` on clause ${c.clause}` : ""}: “${c.label.replace(/[”\n\]]/g, " ").slice(0, 200)}”]`;
-}
-
-export function formatMessage(text: string, tags: ReplyTag[], notes: ResolveNote[] = []): string {
-  const lines = [
-    ...notes.map((n) => commentLine(n.resolved ? "Resolved" : "Reopened", n)),
-    ...tags.map((t) => commentLine("Reply to", t)),
-  ];
-  return [...lines, text].filter(Boolean).join("\n");
+export function followUp(text: string, edited?: string): string {
+  return edited ? `[Edited document: ${edited}]\n${text}` : text;
 }
 
 // ── The first message ───────────────────────────────────────────────
@@ -133,18 +105,13 @@ function withoutInstructions(text: string): string {
   return text.slice(end + INSTRUCTIONS_CLOSE.length + 1).replace(/^\n+/, "");
 }
 
-/** The text and reply tags of a message, without the review instructions
- *  and the resolve lines. */
-export function parseMessage(text: string): { text: string; tags: ReplyTag[] } {
+/** A message's own words, without the review instructions, and the
+ *  edited file it names. */
+export function parseMessage(text: string): { text: string; edited?: string } {
   const lines = withoutInstructions(text).split("\n");
-  const tags: ReplyTag[] = [];
-  while (lines.length > 0) {
-    const m = TAG_LINE.exec(lines[0]);
-    if (m) tags.push({ commentId: m[1], clause: m[2], label: m[3] });
-    else if (!NOTE_LINE.test(lines[0])) break;
-    lines.shift();
-  }
-  return { text: lines.join("\n"), tags };
+  const m = EDITED_LINE.exec(lines[0] ?? "");
+  if (!m) return { text: lines.join("\n") };
+  return { text: lines.slice(1).join("\n"), edited: m[1] };
 }
 
 // ── The statement ───────────────────────────────────────────────────
@@ -170,6 +137,11 @@ export function lastParagraph(text: string): string {
 
 function str(v: unknown): string | undefined {
   return typeof v === "string" ? v : undefined;
+}
+
+/** The last part of a path. */
+export function baseName(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1);
 }
 
 function num(v: unknown): number | undefined {
@@ -222,13 +194,14 @@ export function applyEvent(m: RunModel, ev: SessionEvent): RunModel {
     case "user-message": {
       const turnId = str(ev.turnId) ?? "";
       const raw = str(ev.text) ?? "";
-      const { text, tags } = parseMessage(raw);
+      const { text, edited } = parseMessage(raw);
       const attachments = Array.isArray(ev.attachments)
         ? ev.attachments
             .filter((a): a is Record<string, unknown> => !!a && typeof a === "object")
             .map((a) => ({ name: str(a.name) ?? "", size: num(a.size) }))
             .filter((a) => a.name)
         : [];
+      if (edited) attachments.push({ name: baseName(edited), size: undefined });
       // The session's echo of a message sent from this page replaces it.
       const pending = m.entries.findIndex(
         (e) => e.pending && e.turnId === turnId && e.text === text,
@@ -238,7 +211,6 @@ export function applyEvent(m: RunModel, ev: SessionEvent): RunModel {
         turnId,
         ts: ev.ts,
         text,
-        tags,
         attachments,
       };
       const entries =
@@ -320,7 +292,6 @@ export function addPending(
   m: RunModel,
   turnId: string,
   text: string,
-  tags: ReplyTag[],
   attachments: Array<{ name: string; size?: number }> = [],
 ): RunModel {
   return {
@@ -332,7 +303,6 @@ export function addPending(
         turnId,
         ts: Date.now(),
         text,
-        tags,
         attachments,
         pending: true,
       },

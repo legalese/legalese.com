@@ -1,26 +1,38 @@
 "use client";
 
-// Placeholder until the document renderer is built.
+import { lazy, Suspense, type ReactNode } from "react";
 
-/** A comment in the shown document. */
-export interface CommentRef {
-  /** The comment's `w:id`. */
-  id: string;
-  clause?: string;
-  label: string;
-  /** Resolved in the file itself (`w15:done`). */
-  done?: boolean;
+/** What the page can ask of the shown document. */
+export interface DocHandle {
+  /** The document as a Word file, with the reader's edits; null when the
+   *  editor couldn't write it. */
+  save(): Promise<ArrayBuffer | null>;
 }
 
-export function DocView(_props: {
+export interface DocViewProps {
+  /** The Word file. The editor gets its own copy. */
   bytes: ArrayBuffer;
-  name: string;
-  /** The reader's changes on top of the file: comment id → resolved. */
-  edits: Readonly<Record<string, boolean>>;
-  /** Every comment in the file, each time a new file is shown. */
-  onComments: (comments: CommentRef[]) => void;
-  onReply: (c: CommentRef) => void;
-  onResolve: (c: CommentRef, resolved: boolean) => void;
-}) {
-  return null;
+  /** The reader: the author of their tracked changes and replies. */
+  author: string;
+  /** The editor is ready, or gone (null). */
+  onHandle: (handle: DocHandle | null) => void;
+  /** The reader changed the document. */
+  onEdit: () => void;
+  onError: (message: string) => void;
+  /** Shown while the editor loads and lays out the document. */
+  loading: ReactNode;
+}
+
+// The editor is about 1.3 MB gzipped: it loads when the first document
+// is shown, and not before.
+const FolioView = lazy(() => import("./folio-view"));
+
+/** The document, in an editor where the reader's edits are tracked
+ *  changes under their name. */
+export function DocView(props: DocViewProps) {
+  return (
+    <Suspense fallback={props.loading}>
+      <FolioView {...props} />
+    </Suspense>
+  );
 }

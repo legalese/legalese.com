@@ -9,7 +9,7 @@ export function reviewInstructions({ commons, path }: { commons: boolean; path: 
     `Review the attached draft, ${path} in your files, by encoding it in L4, and find its gaps and inconsistencies, weighed by what the user says below about their side and purpose.`,
     "Give it back as the same Word document: fixes as tracked changes, commentary as comments.",
     "The user follows a page that shows only your latest paragraph and the document, so write short plain sentences, and put open questions in comments instead of asking.",
-    "Later messages may start with lines like [Reply to comment 3 …] or [Resolved comment 5 …]: answer in that comment's thread, and treat a resolved point as settled and keep it resolved in your next version.",
+    "The user can edit the document on the page; their next message then starts with [Edited document: <path>], a file with their tracked changes, replies and resolved comments: work from that file from then on, answer their replies in the comment threads, and treat a resolved point as settled.",
     ...(commons
       ? ["Legalese Commons is connected: where it has encoded the law the draft relies on, check the draft against those encodings."]
       : []),
