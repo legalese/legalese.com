@@ -22,16 +22,18 @@ export interface ResolveNote {
   resolved: boolean;
 }
 
-/** A version of the reviewed document, `review/<name>` in the session. */
+/** A version of the reviewed document: a file Legalese AI's review tool
+ *  wrote in the session, by its path there. */
 export interface DocVersion {
   turnId: string;
-  name: string;
+  /** In the session's files, e.g. `data/Lease-reviewed.docx`. */
+  path: string;
+  /** 1 for the first file the review tool wrote, and so on. */
   version: number;
-  findings?: number;
-  changes?: number;
-  comments?: number;
-  /** Findings whose quoted words weren't found in their paragraph. */
-  unplaced?: Array<{ clause?: string; quote?: string; comment: string }>;
+  changes: number;
+  comments: number;
+  /** Replies to comments already in the file. */
+  replies: number;
 }
 
 export interface TrailEntry {
@@ -174,31 +176,30 @@ function num(v: unknown): number | undefined {
   return typeof v === "number" && Number.isFinite(v) ? v : undefined;
 }
 
-function docVersion(ev: SessionEvent): DocVersion | null {
-  const name = str(ev.name);
-  const turnId = str(ev.turnId);
-  if (!name || !turnId || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}\.docx$/.test(name)) {
-    return null;
-  }
-  const unplaced = Array.isArray(ev.unplaced)
-    ? ev.unplaced
-        .filter((u): u is Record<string, unknown> => !!u && typeof u === "object")
-        .map((u) => ({
-          clause: str(u.clause),
-          quote: str(u.quote),
-          comment: str(u.comment) ?? "",
-        }))
-        .filter((u) => u.comment)
-        .slice(0, 50)
-    : undefined;
+// The review tool's result starts with what it wrote, e.g.
+//   Wrote data/Lease-reviewed.docx: 3 tracked changes and 2 comments by
+//   Legalese AI, and 1 reply to comments in the file. data/Lease.docx is
+//   unchanged.
+const WROTE_RE =
+  /^Wrote ([^\n]{1,1024}?\.docx): (\d+) tracked changes? and (\d+) comments? by Legalese AI(?:, and (\d+) repl(?:y|ies) to comments in the file)?\./;
+
+/** A path inside the session's files: relative, with no `.` or `..`. */
+function isSessionPath(p: string): boolean {
+  return p.split("/").every((x) => x !== "" && x !== "." && x !== "..");
+}
+
+/** The version a finished review call wrote, if this event is one. */
+function reviewVersion(m: RunModel, ev: SessionEvent): DocVersion | null {
+  if (ev.name !== "docx__review" || ev.status !== "done" || !m.activeTurnId) return null;
+  const w = WROTE_RE.exec(str(ev.result) ?? "");
+  if (!w || !isSessionPath(w[1])) return null;
   return {
-    turnId,
-    name,
-    version: num(ev.version) ?? 0,
-    findings: num(ev.findings),
-    changes: num(ev.changes),
-    comments: num(ev.comments),
-    unplaced: unplaced && unplaced.length > 0 ? unplaced : undefined,
+    turnId: m.activeTurnId,
+    path: w[1],
+    version: (m.latest?.version ?? 0) + 1,
+    changes: Number(w[2]),
+    comments: Number(w[3]),
+    replies: Number(w[4] ?? 0),
   };
 }
 
@@ -263,14 +264,14 @@ export function applyEvent(m: RunModel, ev: SessionEvent): RunModel {
       }
       return { ...m, statement: m.statement + text };
     }
-    case "tool-call":
+    case "tool-call": {
+      const v = reviewVersion(m, ev);
+      const next = m.inText ? { ...m, inText: false } : m;
+      return v ? { ...next, latest: v } : next;
+    }
     case "tool-activity":
     case "thinking-delta":
       return m.inText ? { ...m, inText: false } : m;
-    case "document-version": {
-      const v = docVersion(ev);
-      return v ? { ...m, latest: v } : m;
-    }
     case "done": {
       const turnId = m.activeTurnId;
       if (!turnId) return { ...m, inText: false };
@@ -349,10 +350,9 @@ export function doneText(end: TurnEnd): string {
   if (v.turnId !== end.turnId) {
     return "Done. The document didn't change in this turn.";
   }
-  const changes = v.changes ?? 0;
-  const comments = v.comments ?? 0;
-  const findings = v.findings ?? changes + comments;
   const plural = (n: number, one: string, many: string) =>
     `${n} ${n === 1 ? one : many}`;
-  return `Done. ${plural(findings, "finding", "findings")}: ${plural(changes, "suggested change", "suggested changes")} and ${plural(comments, "comment", "comments")}, all in the document.`;
+  const replies =
+    v.replies > 0 ? `, and ${plural(v.replies, "reply", "replies")} to comments` : "";
+  return `Done. ${plural(v.changes, "suggested change", "suggested changes")} and ${plural(v.comments, "comment", "comments")}${replies}, all in the document.`;
 }

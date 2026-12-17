@@ -332,12 +332,12 @@ export class SessionsClient {
     });
   }
 
-  /** The bytes of a reviewed version, `review/<name>` in the session. */
-  async download(sid: string, name: string): Promise<ArrayBuffer> {
+  /** The bytes of a Word file in the session, by its path there. */
+  async download(sid: string, path: string): Promise<ArrayBuffer> {
     const link = await this.request<{ url: string }>(
       "POST",
       `/sessions/${encodeURIComponent(sid)}/downloads`,
-      { name },
+      { path },
     );
     const res = await send(link.url, {}, UPLOAD_TIMEOUT_MS);
     if (!res.ok) throw new SessionsError(res.status, "download_failed");

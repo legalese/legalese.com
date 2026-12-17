@@ -814,7 +814,7 @@ function RunView({
   const [sending, setSending] = useState(false);
 
   // The document pane
-  const [doc, setDoc] = useState<{ name: string; bytes: ArrayBuffer } | null>(null);
+  const [doc, setDoc] = useState<{ path: string; bytes: ArrayBuffer } | null>(null);
   const [docOpen, setDocOpen] = useState(false);
   const [docLoading, setDocLoading] = useState(false);
   const bytesCache = useRef(new Map<string, ArrayBuffer>());
@@ -981,9 +981,9 @@ function RunView({
   }, [sid]);
 
   // ── The shown version of the document ──
-  const latestName = model.latest?.name ?? null;
+  const latestPath = model.latest?.path ?? null;
   const shownVersion = pinned ?? model.latest;
-  const shownName = shownVersion?.name ?? null;
+  const shownPath = shownVersion?.path ?? null;
   const edited = Object.keys(edits).length > 0;
   const resolvedMap = useMemo(
     () => Object.fromEntries(Object.entries(edits).map(([id, e]) => [id, e.resolved])),
@@ -992,15 +992,15 @@ function RunView({
 
   // New work from Legalese AI shows as it lands. Edits made while looking
   // at an older version go with it; edits to the latest carry over.
-  const lastLatest = useRef(latestName);
+  const lastLatest = useRef(latestPath);
   useEffect(() => {
-    if (lastLatest.current === latestName) return;
-    lastLatest.current = latestName;
+    if (lastLatest.current === latestPath) return;
+    lastLatest.current = latestPath;
     if (pinned) {
       setPinned(null);
       setEdits({});
     }
-  }, [latestName, pinned]);
+  }, [latestPath, pinned]);
 
   // Edits to the latest version survive a reload.
   useEffect(() => {
@@ -1023,13 +1023,13 @@ function RunView({
   }, [sid, editsFor, edits, told, pinned]);
 
   useEffect(() => {
-    if (!sid || !shownName) return;
-    const name = shownName;
+    if (!sid || !shownPath) return;
+    const path = shownPath;
     let cancelled = false;
     setDocOpen(true);
-    const cached = bytesCache.current.get(name);
+    const cached = bytesCache.current.get(path);
     if (cached) {
-      setDoc({ name, bytes: cached });
+      setDoc({ path, bytes: cached });
       return;
     }
     // While a reopened session replays its log, only its last version is
@@ -1038,10 +1038,10 @@ function RunView({
     setDocLoading(true);
     const t = window.setTimeout(() => {
       client
-        .download(sid, name)
+        .download(sid, path)
         .then((bytes) => {
-          bytesCache.current.set(name, bytes);
-          if (!cancelled) setDoc({ name, bytes });
+          bytesCache.current.set(path, bytes);
+          if (!cancelled) setDoc({ path, bytes });
         })
         .catch((err) => !cancelled && setNotice(errorText(err)))
         .finally(() => !cancelled && setDocLoading(false));
@@ -1050,7 +1050,7 @@ function RunView({
       cancelled = true;
       window.clearTimeout(t);
     };
-  }, [sid, shownName]);
+  }, [sid, shownPath]);
 
   // ── Derived state ──
   const busy = !fatal && !startError && (launchStatus !== null || model.activeTurnId !== null);
@@ -1231,14 +1231,14 @@ function RunView({
   /** Shows a version exactly as Legalese AI wrote it. */
   function showVersion(v: DocVersion) {
     setEdits({});
-    setPinned(v.name === latestName ? null : v);
+    setPinned(v.path === latestPath ? null : v);
   }
 
   async function versionBytes(v: DocVersion): Promise<ArrayBuffer> {
-    let bytes = bytesCache.current.get(v.name);
+    let bytes = bytesCache.current.get(v.path);
     if (!bytes) {
-      bytes = await client.download(sid ?? "", v.name);
-      bytesCache.current.set(v.name, bytes);
+      bytes = await client.download(sid ?? "", v.path);
+      bytesCache.current.set(v.path, bytes);
     }
     return bytes;
   }
@@ -1318,7 +1318,7 @@ function RunView({
                   <TurnActions
                     sid={sid}
                     version={item.end.version}
-                    shown={item.end.version?.name === shownName && !edited}
+                    shown={item.end.version?.path === shownPath && !edited}
                     canClone={model.committed}
                     onDownload={(v) => void downloadVersion(v)}
                     onShow={showVersion}
@@ -1338,24 +1338,11 @@ function RunView({
                 <TurnActions
                   sid={sid}
                   version={lastEnd.version}
-                  shown={lastEnd.version?.name === shownName && !edited}
+                  shown={lastEnd.version?.path === shownPath && !edited}
                   canClone={model.committed}
                   onDownload={(v) => void downloadVersion(v)}
                   onShow={showVersion}
                 />
-              )}
-              {!busy && lastEnd?.version?.unplaced && (
-                <div className="unplaced">
-                  <h4>Findings not placed in the document</h4>
-                  <ul>
-                    {lastEnd.version.unplaced.map((u, i) => (
-                      <li key={i}>
-                        {u.clause && <b>Clause {u.clause}: </b>}
-                        {u.comment}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
               )}
               {startError && !fatal && (
                 <div className="dlwrap">
@@ -1470,7 +1457,7 @@ function RunView({
           {doc && (
             <DocView
               bytes={doc.bytes}
-              name={doc.name}
+              name={doc.path}
               edits={resolvedMap}
               onComments={onDocComments}
               onReply={addTag}

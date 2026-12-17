@@ -1178,27 +1178,6 @@
 .dbg .turnend .dlwrap {
   margin-top: 10px;
 }
-.dbg .unplaced {
-  margin: 14px auto 0;
-  max-width: 34rem;
-  text-align: left;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--g700);
-  background: #fff;
-  border: 1px solid var(--g200);
-  border-radius: 8px;
-  padding: 10px 14px;
-}
-.dbg .unplaced h4 {
-  margin: 0 0 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--g500);
-}
-.dbg .unplaced li + li {
-  margin-top: 6px;
-}
 .dbg .rtag {
   display: inline-flex;
   align-items: center;
