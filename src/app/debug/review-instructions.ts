@@ -4,9 +4,9 @@
 /** The Legalese Commons MCP server, attached when the reader ticks it. */
 export const COMMONS_MCP = { name: "commons", url: "https://commons.utility.workers.dev/" };
 
-export function reviewInstructions({ commons }: { commons: boolean }): string {
+export function reviewInstructions({ commons, path }: { commons: boolean; path: string }): string {
   return [
-    "Review the attached draft by encoding it in L4, and find its gaps and inconsistencies, weighed by what the user says below about their side and purpose.",
+    `Review the attached draft, ${path} in your files, by encoding it in L4, and find its gaps and inconsistencies, weighed by what the user says below about their side and purpose.`,
     "Give it back as the same Word document: fixes as tracked changes, commentary as comments.",
     "The user follows a page that shows only your latest paragraph and the document, so write short plain sentences, and put open questions in comments instead of asking.",
     "Later messages may start with lines like [Reply to comment 3 …] or [Resolved comment 5 …]: answer in that comment's thread, and treat a resolved point as settled and keep it resolved in your next version.",

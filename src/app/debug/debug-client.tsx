@@ -36,6 +36,7 @@ import {
   type TurnEnd,
 } from "./run-model";
 import { COMMONS_MCP } from "./review-instructions";
+import { MAX_SEED_NAME_BYTES, seedOf } from "./seed";
 
 const KIND = "debug";
 /** The Legalese AI extension for VS Code. */
@@ -112,10 +113,19 @@ function isDocx(file: File): boolean {
   return /\.docx$/i.test(file.name);
 }
 
-/** A name the Sessions API accepts for an attachment. */
-function attachmentName(file: File): string {
-  const name = file.name.replace(/[/\\\0\r\n]/g, "_").replace(/^\.+/, "");
-  return (name || "draft.docx").slice(-255);
+/** The draft's name in the session, as its attachment and as its file in
+ *  `data/`: safe for the Sessions API, and short enough for a plain tar
+ *  header. */
+function draftName(file: File): string {
+  let stem = file.name
+    .replace(/\.docx$/i, "")
+    .replace(/[/\\\u0000-\u001f\u007f]/g, "_")
+    .replace(/^[.\s]+/, "")
+    .trim();
+  if (!stem) stem = "Draft";
+  const bytes = (s: string) => new TextEncoder().encode(s).length;
+  while (bytes(`${stem}.docx`) > MAX_SEED_NAME_BYTES) stem = Array.from(stem).slice(0, -1).join("");
+  return `${stem}.docx`;
 }
 
 function titleFor(file: File): string {
@@ -784,7 +794,7 @@ function RunView({
   const [model, setModel] = useState<RunModel>(() =>
     launch
       ? addPending(EMPTY_RUN, launch.turnId, launch.prompt, [], [
-          { name: attachmentName(launch.file), size: launch.file.size },
+          { name: draftName(launch.file), size: launch.file.size },
         ])
       : EMPTY_RUN,
   );
@@ -835,22 +845,31 @@ function RunView({
     launched.current = true;
     (async () => {
       try {
-        const name = attachmentName(launch.file);
+        const name = draftName(launch.file);
+        // The draft goes in twice: as the first message's attachment, so
+        // Legalese AI reads it at once, and as the seed, so it is a file in
+        // the session that the review tool can write tracked changes into.
+        const seed = await seedOf(name, launch.file);
         const created = await client.createSession({
           title: titleFor(launch.file),
           kind: KIND,
           ...(launch.commons ? { options: { commons: true }, mcpServers: [COMMONS_MCP] } : {}),
+          seedSize: seed.size,
           attachments: [{ name, size: launch.file.size, contentType: DOCX_TYPE }],
         });
         const target = created.uploads.attachments.find((u) => u.name === name);
         if (!target) throw new SessionsError(0, "bad_response");
-        await client.upload(target, launch.file);
+        await Promise.all([
+          client.upload(created.uploads.seed, seed),
+          client.upload(target, launch.file),
+        ]);
         await client.initSession(created.sessionId);
         await client.postCommand(created.sessionId, {
           type: "message",
           turnId: launch.turnId,
           text: firstMessage(launch.prompt || "Find the gaps and inconsistencies in this draft.", {
             commons: launch.commons,
+            path: `data/${name}`,
           }),
           attachments: [name],
         });

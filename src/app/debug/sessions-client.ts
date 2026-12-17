@@ -254,6 +254,8 @@ export class SessionsClient {
     options?: Record<string, boolean | string>;
     /** HTTP MCP servers for the session: names and URLs only. */
     mcpServers?: Array<{ name: string; url: string }>;
+    /** Bytes of the gzipped tar to upload to `uploads.seed`; none without. */
+    seedSize?: number;
     attachments: Array<{ name: string; size: number; contentType: string }>;
   }): Promise<CreateSessionResponse> {
     return this.request("POST", "/sessions", req);

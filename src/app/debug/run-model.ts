@@ -120,7 +120,7 @@ export function formatMessage(text: string, tags: ReplyTag[], notes: ResolveNote
 const INSTRUCTIONS_OPEN = "<review-instructions>";
 const INSTRUCTIONS_CLOSE = "</review-instructions>";
 
-export function firstMessage(text: string, opts: { commons: boolean }): string {
+export function firstMessage(text: string, opts: { commons: boolean; path: string }): string {
   return `${INSTRUCTIONS_OPEN}\n${reviewInstructions(opts)}\n${INSTRUCTIONS_CLOSE}\n\n${text}`;
 }
 
