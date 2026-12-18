@@ -94,7 +94,7 @@ export function followUp(text: string, edited?: string): string {
 const INSTRUCTIONS_OPEN = "<review-instructions>";
 const INSTRUCTIONS_CLOSE = "</review-instructions>";
 
-export function firstMessage(text: string, opts: { commons: boolean; path: string }): string {
+export function firstMessage(text: string, opts: Parameters<typeof reviewInstructions>[0]): string {
   return `${INSTRUCTIONS_OPEN}\n${reviewInstructions(opts)}\n${INSTRUCTIONS_CLOSE}\n\n${text}`;
 }
 

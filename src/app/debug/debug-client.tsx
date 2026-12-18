@@ -82,19 +82,64 @@ function isDocx(file: File): boolean {
   return /\.docx$/i.test(file.name);
 }
 
-/** The draft's name in the session, as its attachment and as its file in
- *  `data/`: safe for the Sessions API, and short enough for a plain tar
- *  header. */
-function draftName(file: File): string {
+/** What Legalese AI reads as an attachment, by extension, with the media
+ *  type each is uploaded as. */
+const CONTEXT_TYPES: Record<string, string> = {
+  ".docx": DOCX_TYPE,
+  ".pdf": "application/pdf",
+  ".txt": "text/plain",
+  ".md": "text/markdown",
+  ".markdown": "text/markdown",
+  ".csv": "text/csv",
+  ".json": "application/json",
+  ".xml": "application/xml",
+  ".html": "text/html",
+  ".htm": "text/html",
+  ".l4": "text/plain",
+  ".yaml": "application/yaml",
+  ".yml": "application/yaml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+};
+const CONTEXT_ACCEPT = Object.keys(CONTEXT_TYPES).join(",");
+
+/** At most this many files go with a review, the draft included. */
+const MAX_FILES = 10;
+
+function extensionOf(name: string): string {
+  return /\.[^.]+$/.exec(name)?.[0].toLowerCase() ?? "";
+}
+
+/** A file's name in the session, as its attachment and, for a Word file,
+ *  as its file in `data/`: safe for the Sessions API, short enough for a
+ *  plain tar header, and none of the names in `taken`. */
+function sessionName(file: File, taken: string[]): string {
+  const ext = extensionOf(file.name);
   let stem = file.name
-    .replace(/\.docx$/i, "")
+    .slice(0, file.name.length - ext.length)
     .replace(/[/\\\u0000-\u001f\u007f]/g, "_")
     .replace(/^[.\s]+/, "")
     .trim();
-  if (!stem) stem = "Draft";
+  if (!stem) stem = isDocx(file) ? "Draft" : "Attachment";
+  const used = new Set(taken.map((n) => n.toLowerCase()));
   const bytes = (s: string) => new TextEncoder().encode(s).length;
-  while (bytes(`${stem}.docx`) > MAX_SEED_NAME_BYTES) stem = Array.from(stem).slice(0, -1).join("");
-  return `${stem}.docx`;
+  for (let i = 1; ; i++) {
+    const suffix = i === 1 ? "" : ` (${i})`;
+    let s = stem;
+    while (bytes(`${s}${suffix}${ext}`) > MAX_SEED_NAME_BYTES) s = Array.from(s).slice(0, -1).join("");
+    const name = `${s}${suffix}${ext}`;
+    if (!used.has(name.toLowerCase())) return name;
+  }
+}
+
+/** The names of a review's files in the session: the draft's first. */
+function sessionNames(draft: File, extras: File[]): string[] {
+  const names: string[] = [];
+  for (const f of [draft, ...extras]) names.push(sessionName(f, names));
+  return names;
 }
 
 function titleFor(file: File): string {
@@ -274,15 +319,18 @@ function RestMark() {
 
 interface Form {
   file: File | null;
+  /** Files attached with the draft as context. */
+  extras: File[];
   prompt: string;
   commons: boolean;
 }
 
-const EMPTY_FORM: Form = { file: null, prompt: "", commons: false };
+const EMPTY_FORM: Form = { file: null, extras: [], prompt: "", commons: false };
 
 /** A run that this page is starting: the form as it was submitted. */
 interface Launch {
   file: File;
+  extras: File[];
   prompt: string;
   commons: boolean;
   turnId: string;
@@ -323,7 +371,12 @@ export function DebugClient({ discordUrl }: { discordUrl?: string | null }) {
     let cancelled = false;
     void takeForm().then((stored) => {
       if (cancelled || !stored) return;
-      setForm({ file: stored.file, prompt: stored.prompt, commons: stored.commons });
+      setForm({
+        file: stored.file,
+        extras: (stored.extras ?? []).filter((x) => x instanceof Blob),
+        prompt: stored.prompt,
+        commons: stored.commons,
+      });
       setAutorun(true);
     });
     return () => {
@@ -349,12 +402,18 @@ export function DebugClient({ discordUrl }: { discordUrl?: string | null }) {
   function submit(f: Form) {
     if (!f.file) return;
     if (!signedIn) {
-      void saveForm({ file: f.file, prompt: f.prompt, commons: f.commons })
+      void saveForm({ file: f.file, extras: f.extras, prompt: f.prompt, commons: f.commons })
         .catch(() => {})
         .finally(() => void startLogin(window.location.href));
       return;
     }
-    openRun(null, { file: f.file, prompt: f.prompt.trim(), commons: f.commons, turnId: newTurnId() });
+    openRun(null, {
+      file: f.file,
+      extras: f.extras,
+      prompt: f.prompt.trim(),
+      commons: f.commons,
+      turnId: newTurnId(),
+    });
   }
 
   useEffect(() => {
@@ -381,10 +440,19 @@ export function DebugClient({ discordUrl }: { discordUrl?: string | null }) {
     }
   }
 
+  // The console's own loading spinner, as on its other pages.
   if (loading) {
     return (
-      <div className="flex justify-center py-24">
-        <SectionSpinner size={48} />
+      <div className="flex items-center justify-center py-24" role="status" aria-label="Loading">
+        <svg
+          className="animate-spin h-8 w-8 text-gray-400"
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+        >
+          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+        </svg>
       </div>
     );
   }
@@ -461,15 +529,21 @@ function StartView({
   onOpen: (sid: string) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const extrasRef = useRef<HTMLInputElement>(null);
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const [over, setOver] = useState(false);
+  const [boxOver, setBoxOver] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
   const [settled, setSettled] = useState(!!form.file);
 
-  function pick(file: File | undefined) {
-    if (!file) return;
-    if (!isDocx(file)) {
-      setFileError("Only Word documents (.docx) for now.");
+  /** The draft, from a pick or a drop: its first Word file. Any other
+   *  files dropped with it go with it as context. */
+  function pickDraft(list: FileList | File[] | null | undefined) {
+    const files = Array.from(list ?? []);
+    if (files.length === 0) return;
+    const file = files.find(isDocx);
+    if (!file) {
+      setFileError("The draft must be a Word document (.docx).");
       return;
     }
     if (file.size > MAX_DRAFT_BYTES) {
@@ -478,7 +552,34 @@ function StartView({
     }
     setFileError(null);
     setForm((f) => ({ ...f, file }));
+    addExtras(files.filter((x) => x !== file));
     window.setTimeout(() => promptRef.current?.focus({ preventScroll: true }), 300);
+  }
+
+  /** Files to go with the draft as context, as far as they can. */
+  function addExtras(list: FileList | File[] | null | undefined) {
+    const files = Array.from(list ?? []);
+    if (files.length === 0) return;
+    const have = [form.file, ...form.extras].filter((x): x is File => !!x);
+    const same = (a: File, b: File) =>
+      a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+    const added: File[] = [];
+    const problems: string[] = [];
+    for (const x of files) {
+      if ([...have, ...added].some((h) => same(h, x))) continue;
+      if (!CONTEXT_TYPES[extensionOf(x.name)]) {
+        problems.push(`${x.name} isn't a kind of file Legalese AI reads.`);
+      } else if (x.size > MAX_DRAFT_BYTES) {
+        problems.push(`${x.name} is too large. Files can be up to 10 MB.`);
+      } else if (1 + form.extras.length + added.length >= MAX_FILES) {
+        problems.push(`Up to ${MAX_FILES} files in all.`);
+        break;
+      } else {
+        added.push(x);
+      }
+    }
+    setFileError(problems.length > 0 ? problems.join(" ") : null);
+    if (added.length > 0) setForm((f) => ({ ...f, extras: [...f.extras, ...added] }));
   }
 
   useEffect(() => {
@@ -508,35 +609,39 @@ function StartView({
 
         <div className="card">
           <HowItWorks />
-          <div
-            className={`drop${over ? " over" : ""}`}
-            role="button"
-            tabIndex={0}
-            aria-label="Upload a legal draft (.docx)"
-            onClick={() => inputRef.current?.click()}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                inputRef.current?.click();
-              }
-            }}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setOver(true);
-            }}
-            onDragLeave={() => setOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setOver(false);
-              pick(e.dataTransfer.files?.[0]);
-            }}
-          >
-            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 15V4" />
-              <path d="M7.5 8.5 12 4l4.5 4.5" />
-              <path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
-            </svg>
-            <span className="dt">Upload a legal draft</span>
+          <div className={`reveal${form.file ? "" : " open"}`} inert={!!form.file}>
+            <div className="reveal-in">
+              <div
+                className={`drop${over ? " over" : ""}`}
+                role="button"
+                tabIndex={0}
+                aria-label="Upload a legal draft (.docx)"
+                onClick={() => inputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    inputRef.current?.click();
+                  }
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setOver(true);
+                }}
+                onDragLeave={() => setOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setOver(false);
+                  pickDraft(e.dataTransfer.files);
+                }}
+              >
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 15V4" />
+                  <path d="M7.5 8.5 12 4l4.5 4.5" />
+                  <path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+                </svg>
+                <span className="dt">Upload a legal draft</span>
+              </div>
+            </div>
           </div>
           <input
             ref={inputRef}
@@ -544,7 +649,18 @@ function StartView({
             accept={`.docx,${DOCX_TYPE}`}
             hidden
             onChange={(e) => {
-              pick(e.target.files?.[0]);
+              pickDraft(e.target.files);
+              e.target.value = "";
+            }}
+          />
+          <input
+            ref={extrasRef}
+            type="file"
+            accept={CONTEXT_ACCEPT}
+            multiple
+            hidden
+            onChange={(e) => {
+              addExtras(e.target.files);
               e.target.value = "";
             }}
           />
@@ -553,22 +669,68 @@ function StartView({
           <div className={`reveal${form.file ? " open" : ""}${settled ? " settled" : ""}`}>
             <div className="reveal-in">
               <div style={{ paddingTop: 14 }}>
-                <div className="pbox">
-                  {form.file && (
-                    <span className="pill">
-                      <DocIcon />
-                      <span className="pname">
-                        {form.file.name} · {formatSize(form.file.size)}
+                <div
+                  className={`pbox${boxOver ? " over" : ""}`}
+                  onDragOver={(e) => {
+                    if (!e.dataTransfer.types.includes("Files")) return;
+                    e.preventDefault();
+                    setBoxOver(true);
+                  }}
+                  onDragLeave={() => setBoxOver(false)}
+                  onDrop={(e) => {
+                    if (e.dataTransfer.files.length === 0) return;
+                    e.preventDefault();
+                    setBoxOver(false);
+                    addExtras(e.dataTransfer.files);
+                  }}
+                >
+                  <div className="pills">
+                    {form.file && (
+                      <span className="pill" title="The draft Legalese AI reviews">
+                        <DocIcon />
+                        <span className="pname">
+                          {form.file.name} · {formatSize(form.file.size)}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Remove the draft"
+                          onClick={() => setForm((f) => ({ ...f, file: null }))}
+                        >
+                          ✕
+                        </button>
                       </span>
+                    )}
+                    {form.extras.map((x, i) => (
+                      <span
+                        className="pill"
+                        key={`${x.name}:${x.size}:${x.lastModified}`}
+                        title="Context for the review"
+                      >
+                        <DocIcon />
+                        <span className="pname">
+                          {x.name} · {formatSize(x.size)}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${x.name}`}
+                          onClick={() =>
+                            setForm((f) => ({ ...f, extras: f.extras.filter((_, j) => j !== i) }))
+                          }
+                        >
+                          ✕
+                        </button>
+                      </span>
+                    ))}
+                    {1 + form.extras.length < MAX_FILES && (
                       <button
                         type="button"
-                        aria-label="Remove the draft"
-                        onClick={() => setForm((f) => ({ ...f, file: null }))}
+                        className="pill add"
+                        onClick={() => extrasRef.current?.click()}
                       >
-                        ✕
+                        + Add attachment
                       </button>
-                    </span>
-                  )}
+                    )}
+                  </div>
                   <textarea
                     ref={promptRef}
                     className="prompt"
@@ -751,13 +913,19 @@ function RunView({
 }) {
   const [model, setModel] = useState<RunModel>(() =>
     launch
-      ? addPending(EMPTY_RUN, launch.turnId, launch.prompt, [
-          { name: draftName(launch.file), size: launch.file.size },
-        ])
+      ? addPending(
+          EMPTY_RUN,
+          launch.turnId,
+          launch.prompt,
+          sessionNames(launch.file, launch.extras).map((name, i) => ({
+            name,
+            size: [launch.file, ...launch.extras][i]!.size,
+          })),
+        )
       : EMPTY_RUN,
   );
   const [launchStatus, setLaunchStatus] = useState<string | null>(
-    launch ? "Uploading your draft…" : null,
+    launch ? (launch.extras.length > 0 ? "Uploading your files…" : "Uploading your draft…") : null,
   );
   const [fatal, setFatal] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -801,23 +969,32 @@ function RunView({
     launched.current = true;
     (async () => {
       try {
-        const name = draftName(launch.file);
-        // The draft goes in twice: as the first message's attachment, so
-        // Legalese AI reads it at once, and as the seed, so it is a file in
-        // the session that the review tool can write tracked changes into.
-        const seed = await seedOf(name, launch.file);
+        const files = [launch.file, ...launch.extras];
+        const names = sessionNames(launch.file, launch.extras);
+        const name = names[0]!;
+        // Each file is an attachment of the first message, so Legalese AI
+        // reads it at once. The draft, and any other Word file, is also in
+        // the seed: a file in the session that the review tool can write
+        // tracked changes into, or the Word tools can open.
+        const seed = await seedOf(
+          files.flatMap((file, i) => (isDocx(file) ? [{ name: names[i]!, file }] : [])),
+        );
         const created = await client.createSession({
           title: titleFor(launch.file),
           kind: KIND,
           ...(launch.commons ? { options: { commons: true }, mcpServers: [COMMONS_MCP] } : {}),
           seedSize: seed.size,
-          attachments: [{ name, size: launch.file.size, contentType: DOCX_TYPE }],
+          attachments: files.map((file, i) => ({
+            name: names[i]!,
+            size: file.size,
+            contentType: CONTEXT_TYPES[extensionOf(file.name)] ?? "application/octet-stream",
+          })),
         });
-        const target = created.uploads.attachments.find((u) => u.name === name);
-        if (!target) throw new SessionsError(0, "bad_response");
+        const targets = names.map((n) => created.uploads.attachments.find((u) => u.name === n));
+        if (targets.some((t) => !t)) throw new SessionsError(0, "bad_response");
         await Promise.all([
           client.upload(created.uploads.seed, seed),
-          client.upload(target, launch.file),
+          ...files.map((file, i) => client.upload(targets[i]!, file)),
         ]);
         await client.initSession(created.sessionId);
         await client.postCommand(created.sessionId, {
@@ -826,8 +1003,12 @@ function RunView({
           text: firstMessage(launch.prompt || "Find the gaps and inconsistencies in this draft.", {
             commons: launch.commons,
             path: `data/${name}`,
+            context: launch.extras.map((file, i) => ({
+              name: names[i + 1]!,
+              ...(isDocx(file) ? { path: `data/${names[i + 1]!}` } : {}),
+            })),
           }),
-          attachments: [name],
+          attachments: names,
         });
         setLaunchStatus("Starting Legalese AI…");
         onSessionCreated(created.sessionId);

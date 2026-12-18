@@ -134,6 +134,15 @@
   border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(200, 55, 106, 0.3);
 }
+.dbg .pbox.over {
+  border-color: var(--accent);
+  background: #fdf2f6;
+}
+.dbg .pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .dbg .pill {
   display: inline-flex;
   align-items: center;
@@ -162,6 +171,22 @@
 }
 .dbg .pill svg {
   flex: none;
+}
+.dbg .pill.add {
+  background: none;
+  border: 1px solid var(--g300);
+  padding: 3px 11px;
+  color: var(--g600);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
+}
+.dbg .pill.add:hover,
+.dbg .pill.add:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  outline: none;
 }
 .dbg textarea.prompt {
   display: block;
