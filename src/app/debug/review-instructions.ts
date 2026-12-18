@@ -21,6 +21,7 @@ export function reviewInstructions({
 }): string {
   return [
     `Review the attached draft, ${path} in your files, by encoding it in L4, and find its gaps and inconsistencies, weighed by what the user says below about their side and purpose.`,
+    `When you find L4 files that bear on the draft, in the user's deployed rules${commons ? " or in Legalese Commons" : ""}, copy them into your files and work from those copies.`,
     ...(context.length > 0
       ? [
           `The other attachments are context for the review; leave them unchanged: ${context
