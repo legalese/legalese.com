@@ -1268,6 +1268,41 @@
   inset: 0;
   font-size: 13px;
 }
+/* folio's theme. folio colours itself from these variables, which the
+   site doesn't define (and .dbg's --accent is the page's crimson), so
+   cards came out transparent and every hover crimson. --muted stays
+   unset: folio's own fallbacks keep the canvas light. */
+.dbg .folio-root {
+  --background: #fff;
+  --foreground: var(--g900);
+  --muted-foreground: var(--g600);
+  --accent: rgb(0 0 0 / 4%);
+  --popover: #fff;
+  --popover-foreground: var(--g900);
+  --border: var(--g200);
+  --input: var(--g300);
+  --ring: var(--g400);
+  --primary: #c8376a;
+  --primary-foreground: #fff;
+  --destructive: #ef4444;
+  --success: #10b981;
+}
+/* The heading the reader is at, hovered or not (folio's own stylesheet
+   loads later, so these need the extra class). */
+.dbg .folio-root .folio-outline-item--active {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+/* No author label over a tracked change on hover. */
+.dbg .docx-insertion[data-change-author]:hover::after,
+.dbg .docx-deletion[data-change-author]:hover::after {
+  content: none;
+}
+/* Comment avatars. folio colours each author from a palette, inline. */
+.dbg .docx-comment-card div[style*="border-radius: 50%"] {
+  background-color: var(--primary) !important;
+  color: var(--primary-foreground) !important;
+}
 .dbg .dopen {
   position: absolute;
   inset: 0;
