@@ -496,7 +496,9 @@ function StartView({
     <div className="dbg">
       <div className="start-in">
         <div className="hero">
-          <h1>Debug a draft</h1>
+          <h1>
+            Debug a draft <span className="beta">(beta)</span>
+          </h1>
           <p>
             Legalese AI finds the gaps and inconsistencies in your legal draft
             using L4 and its powerful tools to work with and solve rules

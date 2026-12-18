@@ -6,7 +6,7 @@ import { DebugClient } from "./debug-client";
 // Unlisted for now: no link to this page from the site, and kept out of
 // search results.
 export const metadata: Metadata = {
-  title: "Debug a draft | Legalese",
+  title: "Debug a draft (beta) | Legalese",
   description:
     "Legalese AI finds the gaps and inconsistencies in your legal draft and gives it back with tracked changes and comments.",
   robots: { index: false, follow: false },

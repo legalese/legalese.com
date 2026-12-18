@@ -36,6 +36,10 @@
   margin: 0;
   letter-spacing: -0.01em;
 }
+.dbg h1 .beta {
+  font-weight: 400;
+  color: var(--g500);
+}
 .dbg .hero p {
   margin: 12px auto 0;
   max-width: 36rem;
