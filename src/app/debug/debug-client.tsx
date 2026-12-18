@@ -1484,7 +1484,7 @@ function RunView({
             <div className="status">
               {busy ? <SectionSpinner size={64} /> : <RestMark />}
               <div
-                className={`statement${fading ? " out" : ""}${fatal || (lastEnd?.error && !busy) ? " error" : ""}`}
+                className={`statement${fading ? " out" : ""}${fatal || (lastEnd?.error && !lastEnd.limit && !busy) ? " error" : ""}`}
                 aria-live="polite"
               >
                 {shown.text}
