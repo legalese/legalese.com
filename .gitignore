@@ -41,3 +41,4 @@ next-env.d.ts
 /public/search-index.json
 /public/search-index.min.json
 /public/doc-images/*
+/public/l4/

@@ -53,6 +53,15 @@ find .l4-docs/doc -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg"
 echo "Image files copied successfully!"
 
 # =============================================================================
+# The l4 installer: doc/install.sh, served at https://legalese.com/l4/install.sh
+# =============================================================================
+
+echo "Copying the l4 installer to public/l4/install.sh..."
+
+mkdir -p public/l4
+cp .l4-docs/doc/install.sh public/l4/install.sh
+
+# =============================================================================
 # Highlight.js L4 Language Support (from highlightjs-l4 repo)
 # =============================================================================
 
