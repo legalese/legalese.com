@@ -1,5 +1,5 @@
-// Keeps the /debug form (the draft file, the prompt, the option) across the
-// sign-in redirect. A draft can be up to 10 MB, too much for localStorage,
+// Keeps the /debug form (the draft, the files attached with it, the prompt,
+// the option) across the sign-in redirect. A draft can be up to 10 MB, too much for localStorage,
 // so it goes to IndexedDB, in this browser only, and is deleted as soon as
 // the page has read it back.
 
@@ -11,6 +11,8 @@ const MAX_AGE_MS = 30 * 60 * 1000;
 
 export interface StoredForm {
   file: File;
+  /** Files attached with the draft as context; absent in older entries. */
+  extras?: File[];
   prompt: string;
   commons: boolean;
   /** When it was stored (epoch ms). */
