@@ -1211,6 +1211,9 @@
   background: #e8eaee;
   border-left: 1px solid var(--g200);
   transition: flex-basis 0.75s var(--ease);
+  /* Folio's own layers (its toolbar is z-index 50) stay in the pane,
+     under the site header's menu. */
+  isolation: isolate;
 }
 .dbg.with-doc .docpane {
   flex-basis: 66.667%;
@@ -1286,6 +1289,12 @@
   --primary-foreground: #fff;
   --destructive: #ef4444;
   --success: #10b981;
+}
+/* Folio's formatting bar asks for bg-[var(--doc-page)], a Tailwind
+   class the site doesn't generate, so it showed the pane's grey. A shade
+   darker than the chat's background. */
+.dbg .folio-root [role="toolbar"] {
+  background: var(--g100);
 }
 /* The heading the reader is at, hovered or not (folio's own stylesheet
    loads later, so these need the extra class). */

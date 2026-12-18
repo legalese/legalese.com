@@ -93,17 +93,20 @@ export function followUp(text: string, edited?: string): string {
 // ── The first message ───────────────────────────────────────────────
 //
 // The first message carries the review instructions ahead of the
-// reader's words, between these tags. The trail shows only the words.
+// reader's words, between these tags. The trail shows only the words;
+// Legalese AI in VS Code shows the label in their place.
 
-const INSTRUCTIONS_OPEN = "<review-instructions>";
+const INSTRUCTIONS_OPEN = '<review-instructions label="Legalese Debug (beta)">';
 const INSTRUCTIONS_CLOSE = "</review-instructions>";
+// Sessions started before the label have the bare tag.
+const INSTRUCTIONS_OPENED = /^<review-instructions(?:\s[^>]*)?>\n/;
 
 export function firstMessage(text: string, opts: Parameters<typeof reviewInstructions>[0]): string {
   return `${INSTRUCTIONS_OPEN}\n${reviewInstructions(opts)}\n${INSTRUCTIONS_CLOSE}\n\n${text}`;
 }
 
 function withoutInstructions(text: string): string {
-  if (!text.startsWith(`${INSTRUCTIONS_OPEN}\n`)) return text;
+  if (!INSTRUCTIONS_OPENED.test(text)) return text;
   const end = text.indexOf(`\n${INSTRUCTIONS_CLOSE}`);
   if (end < 0) return text;
   return text.slice(end + INSTRUCTIONS_CLOSE.length + 1).replace(/^\n+/, "");
