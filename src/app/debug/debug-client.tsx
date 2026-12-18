@@ -219,7 +219,7 @@ function LimitAction({ limit }: { limit?: Limit }) {
     <div className="dlwrap">
       {limit === "credits" ? (
         <Link className="btn" href="/console/billing/upgrade/metered">
-          Upgrade to the metered plan
+          Upgrade your plan
         </Link>
       ) : (
         <Link className="btn" href="/console/organization">
