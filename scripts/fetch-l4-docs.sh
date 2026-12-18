@@ -25,9 +25,9 @@ cd "$DOC_DIR"
 git init --quiet
 git remote add origin "$L4_REPO_URL"
 
-# Configure sparse checkout to only get the doc folder
+# Configure sparse checkout to only get the doc folder and the l4 installer
 git config core.sparseCheckout true
-echo "doc/" > .git/info/sparse-checkout
+printf 'doc/\n/jl4/install.sh\n' > .git/info/sparse-checkout
 
 # Fetch only the specific branch with minimal depth
 # Use full ref path for branches with slashes in the name
@@ -53,13 +53,13 @@ find .l4-docs/doc -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg"
 echo "Image files copied successfully!"
 
 # =============================================================================
-# The l4 installer: doc/install.sh, served at https://legalese.com/l4/install.sh
+# The l4 installer: jl4/install.sh, served at https://legalese.com/l4/install.sh
 # =============================================================================
 
 echo "Copying the l4 installer to public/l4/install.sh..."
 
 mkdir -p public/l4
-cp .l4-docs/doc/install.sh public/l4/install.sh
+cp .l4-docs/jl4/install.sh public/l4/install.sh
 
 # =============================================================================
 # Highlight.js L4 Language Support (from highlightjs-l4 repo)
