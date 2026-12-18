@@ -1449,6 +1449,56 @@ function RunView({
 
   return (
     <div className={`dbg run${docOpen ? " with-doc" : ""}`}>
+      <div className="docpane" aria-hidden={!docOpen}>
+        <div className="dtool">
+          <span className="dname">
+            <DocIcon size={14} />
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{fileName}</span>
+          </span>
+          {shownVersion && shownVersion.version > 0 && (
+            <span className="dver">
+              Version {shownVersion.version}
+              {model.latest && shownVersion.version < model.latest.version ? ` of ${model.latest.version}` : ""}
+            </span>
+          )}
+          {counts && (
+            <span className="dcount">
+              {counts.changes} change{counts.changes === 1 ? "" : "s"} · {counts.comments} comment
+              {counts.comments === 1 ? "" : "s"}
+            </span>
+          )}
+          <span className="spacer" />
+          {edited && (
+            <button type="button" className="btn ddl" onClick={() => void downloadEdited()}>
+              <DownloadIcon />
+              Download .docx
+            </button>
+          )}
+        </div>
+        <div className="dcanvas">
+          <div className={`dopen${docLoading && !doc ? " show" : ""}`}>
+            <SectionSpinner size={40} />
+            Opening the document…
+          </div>
+          {doc && (
+            <DocView
+              key={`${doc.version}#${docKey}`}
+              bytes={doc.bytes}
+              author={author}
+              onHandle={onDocHandle}
+              onEdit={onDocEdit}
+              onError={(message) => setNotice(`The document couldn't be shown: ${message}`)}
+              loading={
+                <div className="dopen show">
+                  <SectionSpinner size={40} />
+                  Opening the document…
+                </div>
+              }
+            />
+          )}
+        </div>
+      </div>
+
       <div className="trail">
         <div className="tscroll" ref={scrollRef}>
           <div className="tinner">
@@ -1566,56 +1616,6 @@ function RunView({
             )}
           </div>
           <div className="chint">Legalese AI is really good, but never rely on its work unchecked</div>
-        </div>
-      </div>
-
-      <div className="docpane" aria-hidden={!docOpen}>
-        <div className="dtool">
-          <span className="dname">
-            <DocIcon size={14} />
-            <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{fileName}</span>
-          </span>
-          {shownVersion && shownVersion.version > 0 && (
-            <span className="dver">
-              Version {shownVersion.version}
-              {model.latest && shownVersion.version < model.latest.version ? ` of ${model.latest.version}` : ""}
-            </span>
-          )}
-          {counts && (
-            <span className="dcount">
-              {counts.changes} change{counts.changes === 1 ? "" : "s"} · {counts.comments} comment
-              {counts.comments === 1 ? "" : "s"}
-            </span>
-          )}
-          <span className="spacer" />
-          {edited && (
-            <button type="button" className="btn ddl" onClick={() => void downloadEdited()}>
-              <DownloadIcon />
-              Download .docx
-            </button>
-          )}
-        </div>
-        <div className="dcanvas">
-          <div className={`dopen${docLoading && !doc ? " show" : ""}`}>
-            <SectionSpinner size={40} />
-            Opening the document…
-          </div>
-          {doc && (
-            <DocView
-              key={`${doc.version}#${docKey}`}
-              bytes={doc.bytes}
-              author={author}
-              onHandle={onDocHandle}
-              onEdit={onDocEdit}
-              onError={(message) => setNotice(`The document couldn't be shown: ${message}`)}
-              loading={
-                <div className="dopen show">
-                  <SectionSpinner size={40} />
-                  Opening the document…
-                </div>
-              }
-            />
-          )}
         </div>
       </div>
     </div>
