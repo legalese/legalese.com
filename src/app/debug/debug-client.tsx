@@ -1,6 +1,7 @@
 "use client";
 
 import "./debug.css";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useConsole } from "../console/console-context";
 import { OrgSetup } from "../console/org-setup";
@@ -31,6 +32,7 @@ import {
   lastParagraph,
   replacedBy,
   type DocVersion,
+  type Limit,
   type RunModel,
   type TrailEntry,
   type TurnEnd,
@@ -206,6 +208,24 @@ function TurnActions({
           ))}
         {clone && sid && <ClonePopover sid={sid} />}
       </div>
+    </div>
+  );
+}
+
+/** Under a turn that stopped at a daily AI limit: where to lift it. */
+function LimitAction({ limit }: { limit?: Limit }) {
+  if (!limit) return null;
+  return (
+    <div className="dlwrap">
+      {limit === "credits" ? (
+        <Link className="btn" href="/console/billing/upgrade/metered">
+          Upgrade to the metered plan
+        </Link>
+      ) : (
+        <Link className="btn" href="/console/organization">
+          Open the console
+        </Link>
+      )}
     </div>
   );
 }
@@ -1449,6 +1469,7 @@ function RunView({
               ) : (
                 <div className="turnend" key={`end-${item.end.turnId}`}>
                   <div className="tetext">{doneText(item.end)}</div>
+                  <LimitAction limit={item.end.limit} />
                   <TurnActions
                     sid={sid}
                     version={item.end.version}
@@ -1468,6 +1489,7 @@ function RunView({
               >
                 {shown.text}
               </div>
+              {!busy && lastEnd && <LimitAction limit={lastEnd.limit} />}
               {!busy && lastEnd && (
                 <TurnActions
                   sid={sid}
