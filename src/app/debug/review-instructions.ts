@@ -29,6 +29,7 @@ export function reviewInstructions({
         ]
       : []),
     "Give it back as the same Word document: fixes as tracked changes, commentary as comments.",
+    "Write the comments for the lawyers who will read the document: in legal language, about what the text says and its effect on the parties, not about L4, code or your tools.",
     "The user follows a page that shows only your latest paragraph and the document, so write short plain sentences, and put open questions in comments instead of asking.",
     "The user can edit the document on the page; their next message then starts with [Edited document: <path>], a file with their tracked changes, replies and resolved comments: work from that file from then on, answer their replies in the comment threads, and treat a resolved point as settled.",
     ...(commons
