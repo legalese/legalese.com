@@ -51,6 +51,9 @@ export interface RunModel {
   statementSeq: number;
   inText: boolean;
   latest: DocVersion | null;
+  /** The last version the review tool wrote at each path. Legalese AI may
+   *  delete a reviewed copy, so a later version can reuse its path. */
+  written: Record<string, number>;
   question: { callId: string; question: string } | null;
   /** The session can't continue without a new sign-in. */
   authRequired: boolean;
@@ -67,6 +70,7 @@ export const EMPTY_RUN: RunModel = {
   statementSeq: 0,
   inText: false,
   latest: null,
+  written: {},
   question: null,
   authRequired: false,
   committed: false,
@@ -239,7 +243,9 @@ export function applyEvent(m: RunModel, ev: SessionEvent): RunModel {
     case "tool-call": {
       const v = reviewVersion(m, ev);
       const next = m.inText ? { ...m, inText: false } : m;
-      return v ? { ...next, latest: v } : next;
+      return v
+        ? { ...next, latest: v, written: { ...next.written, [v.path]: v.version } }
+        : next;
     }
     case "tool-activity":
     case "thinking-delta":
@@ -309,6 +315,13 @@ export function addPending(
     ],
     activeTurnId: m.activeTurnId ?? turnId,
   };
+}
+
+/** The later version that took this version's path, if one did: the
+ *  session no longer has this version's file. */
+export function replacedBy(m: RunModel, v: DocVersion): number | null {
+  const n = m.written[v.path];
+  return n !== undefined && n > v.version ? n : null;
 }
 
 /** The sentence under a finished turn. */

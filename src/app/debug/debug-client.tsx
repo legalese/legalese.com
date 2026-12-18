@@ -29,6 +29,7 @@ import {
   firstMessage,
   followUp,
   lastParagraph,
+  replacedBy,
   type DocVersion,
   type RunModel,
   type TrailEntry,
@@ -414,6 +415,8 @@ export function DebugClient({ discordUrl }: { discordUrl?: string | null }) {
       commons: f.commons,
       turnId: newTurnId(),
     });
+    // The next draft starts from an empty form.
+    setForm(EMPTY_FORM);
   }
 
   useEffect(() => {
@@ -483,6 +486,11 @@ export function DebugClient({ discordUrl }: { discordUrl?: string | null }) {
         onSessionCreated={onSessionCreated}
         onBack={back}
         onLaunchFailed={() => {
+          // The draft comes back, to try again.
+          if (launch) {
+            const { file, extras, prompt, commons } = launch;
+            setForm({ file, extras, prompt, commons });
+          }
           setLaunch(null);
           setSid(null);
           const url = new URL(window.location.href);
@@ -939,10 +947,12 @@ function RunView({
   const [sending, setSending] = useState(false);
 
   // The document pane
-  const [doc, setDoc] = useState<{ path: string; bytes: ArrayBuffer } | null>(null);
+  const [doc, setDoc] = useState<{ version: number; bytes: ArrayBuffer } | null>(null);
   const [docOpen, setDocOpen] = useState(false);
   const [docLoading, setDocLoading] = useState(false);
-  const bytesCache = useRef(new Map<string, ArrayBuffer>());
+  /** Each version's file, by version number: a later version can reuse
+   *  an earlier one's path. */
+  const bytesCache = useRef(new Map<number, ArrayBuffer>());
   const replayed = useRef(false);
   /** A version the reader chose to look at; null follows the latest. */
   const [pinned, setPinned] = useState<DocVersion | null>(null);
@@ -1118,19 +1128,19 @@ function RunView({
   }, [sid]);
 
   // ── The shown version of the document ──
-  const latestPath = model.latest?.path ?? null;
+  const latestN = model.latest?.version ?? null;
   const shownVersion = pinned ?? model.latest;
-  const shownPath = shownVersion?.path ?? null;
+  const shownN = shownVersion?.version ?? null;
 
   // New work from Legalese AI shows as it lands, unless the reader has
   // edits it hasn't had yet: then the pane keeps the version they edit
   // (onEdit pinned it), and the turn's button offers the new one.
-  const lastLatest = useRef(latestPath);
+  const lastLatest = useRef(latestN);
   useEffect(() => {
-    if (lastLatest.current === latestPath) return;
-    lastLatest.current = latestPath;
+    if (lastLatest.current === latestN) return;
+    lastLatest.current = latestN;
     if (pinned && !unsent) setPinned(null);
-  }, [latestPath, pinned, unsent]);
+  }, [latestN, pinned, unsent]);
 
   // A newly loaded document has no edits.
   useEffect(() => {
@@ -1150,14 +1160,18 @@ function RunView({
     setPinned((p) => p ?? shownVersionRef.current);
   }, []);
 
+  const modelRef = useRef(model);
+  modelRef.current = model;
+  const shownRef = useRef(shownVersion);
+  shownRef.current = shownVersion;
   useEffect(() => {
-    if (!sid || !shownPath) return;
-    const path = shownPath;
+    const v = shownRef.current;
+    if (!sid || !v) return;
     let cancelled = false;
     setDocOpen(true);
-    const cached = bytesCache.current.get(path);
+    const cached = bytesCache.current.get(v.version);
     if (cached) {
-      setDoc({ path, bytes: cached });
+      setDoc({ version: v.version, bytes: cached });
       return;
     }
     // While a reopened session replays its log, only its last version is
@@ -1165,20 +1179,25 @@ function RunView({
     const wait = replayed.current ? 0 : 400;
     setDocLoading(true);
     const t = window.setTimeout(() => {
-      client
-        .download(sid, path)
+      versionBytes(v)
         .then((bytes) => {
-          bytesCache.current.set(path, bytes);
-          if (!cancelled) setDoc({ path, bytes });
+          if (!cancelled) setDoc({ version: v.version, bytes });
         })
-        .catch((err) => !cancelled && setNotice(errorText(err)))
+        .catch((err) => {
+          if (cancelled) return;
+          setNotice(errorText(err));
+          // The pane goes back to the latest version.
+          setPinned((p) => (p?.version === v.version ? null : p));
+        })
         .finally(() => !cancelled && setDocLoading(false));
     }, wait);
     return () => {
       cancelled = true;
       window.clearTimeout(t);
     };
-  }, [sid, shownPath]);
+    // The shown version and the model are read through refs: a new
+    // version number is what loads a document.
+  }, [sid, shownN]);
 
   // ── Derived state ──
   const busy = !fatal && !startError && (launchStatus !== null || model.activeTurnId !== null);
@@ -1323,16 +1342,40 @@ function RunView({
 
   /** Shows a version exactly as Legalese AI wrote it. */
   function showVersion(v: DocVersion) {
-    setPinned(v.path === latestPath ? null : v);
+    const gone = goneReason(v);
+    if (gone) {
+      setNotice(gone);
+      return;
+    }
+    setPinned(v.version === latestN ? null : v);
     setDocKey((k) => k + 1);
   }
 
+  /** Why a version can't be fetched any more, if it can't. */
+  function goneReason(v: DocVersion): string | null {
+    if (bytesCache.current.has(v.version)) return null;
+    const later = replacedBy(modelRef.current, v);
+    return later === null
+      ? null
+      : `Version ${v.version} is no longer in the session: Legalese AI wrote version ${later} in its place.`;
+  }
+
   async function versionBytes(v: DocVersion): Promise<ArrayBuffer> {
-    let bytes = bytesCache.current.get(v.path);
-    if (!bytes) {
+    const cached = bytesCache.current.get(v.version);
+    if (cached) return cached;
+    const gone = goneReason(v);
+    if (gone) throw new SessionsError(410, "replaced", gone);
+    let bytes: ArrayBuffer;
+    try {
       bytes = await client.download(sid ?? "", v.path);
-      bytesCache.current.set(v.path, bytes);
+    } catch (err) {
+      // Legalese AI deleted the file.
+      if (err instanceof SessionsError && err.status === 404) {
+        throw new SessionsError(404, "deleted", `Version ${v.version} is no longer in the session.`);
+      }
+      throw err;
     }
+    bytesCache.current.set(v.version, bytes);
     return bytes;
   }
 
@@ -1409,7 +1452,7 @@ function RunView({
                   <TurnActions
                     sid={sid}
                     version={item.end.version}
-                    shown={item.end.version?.path === shownPath && !edited}
+                    shown={item.end.version?.version === shownN && !edited}
                     canClone={model.committed}
                     onDownload={(v) => void downloadVersion(v)}
                     onShow={showVersion}
@@ -1429,7 +1472,7 @@ function RunView({
                 <TurnActions
                   sid={sid}
                   version={lastEnd.version}
-                  shown={lastEnd.version?.path === shownPath && !edited}
+                  shown={lastEnd.version?.version === shownN && !edited}
                   canClone={model.committed}
                   onDownload={(v) => void downloadVersion(v)}
                   onShow={showVersion}
@@ -1537,7 +1580,7 @@ function RunView({
           </div>
           {doc && (
             <DocView
-              key={`${doc.path}#${docKey}`}
+              key={`${doc.version}#${docKey}`}
               bytes={doc.bytes}
               author={author}
               onHandle={onDocHandle}
