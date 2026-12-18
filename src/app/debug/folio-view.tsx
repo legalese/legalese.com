@@ -8,6 +8,7 @@ import { DocxEditor, type DocxEditorRef } from "@stll/folio-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { IntlProvider } from "use-intl";
 import type { DocViewProps } from "./doc-view";
+import { withoutFolioMarkup } from "./folio-markup";
 
 /** A zoom at which a Letter page, folio's comment column and its outline
  *  rail fit in `width`, so comments sit beside the text rather than in a
@@ -49,7 +50,12 @@ export default function FolioView({ bytes, author, onHandle, onEdit, onError, lo
   const buffer = useMemo(() => bytes.slice(0), [bytes]);
 
   useEffect(() => {
-    onHandle({ save: async () => (await ref.current?.save()) ?? null });
+    onHandle({
+      save: async () => {
+        const saved = await ref.current?.save();
+        return saved ? await withoutFolioMarkup(saved) : null;
+      },
+    });
     return () => onHandle(null);
   }, [onHandle]);
 
