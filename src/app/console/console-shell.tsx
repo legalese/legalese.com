@@ -15,7 +15,14 @@ import {
 } from "./console-utils";
 import { completeLogin, isS256Challenge } from "@/lib/auth-login";
 
-export function ConsoleShell({ children }: { children: React.ReactNode }) {
+export function ConsoleShell({
+  children,
+  wide = false,
+}: {
+  children: React.ReactNode;
+  /** The page lays itself out across the whole width under the header. */
+  wide?: boolean;
+}) {
   const [session, setSession] = useState<ConsoleSession | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -142,9 +149,13 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
       >
         <div className="min-h-screen bg-gray-50">
           <ConsoleHeader />
-          <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            {children}
-          </main>
+          {wide ? (
+            <main>{children}</main>
+          ) : (
+            <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+              {children}
+            </main>
+          )}
         </div>
       </ConsoleContext.Provider>
     </WorkOsWidgets>
