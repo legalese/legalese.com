@@ -1,6 +1,7 @@
 "use client";
 
 import "./debug.css";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useConsole } from "../console/console-context";
 import { OrgSetup } from "../console/org-setup";
@@ -31,6 +32,7 @@ import {
   lastParagraph,
   replacedBy,
   type DocVersion,
+  type Limit,
   type RunModel,
   type TrailEntry,
   type TurnEnd,
@@ -206,6 +208,24 @@ function TurnActions({
           ))}
         {clone && sid && <ClonePopover sid={sid} />}
       </div>
+    </div>
+  );
+}
+
+/** Under a turn that stopped at a daily AI limit: where to lift it. */
+function LimitAction({ limit }: { limit?: Limit }) {
+  if (!limit) return null;
+  return (
+    <div className="dlwrap">
+      {limit === "credits" ? (
+        <Link className="btn" href="/console/billing/upgrade/metered">
+          Upgrade your plan
+        </Link>
+      ) : (
+        <Link className="btn" href="/console/organization">
+          Open the console
+        </Link>
+      )}
     </div>
   );
 }
@@ -1429,6 +1449,56 @@ function RunView({
 
   return (
     <div className={`dbg run${docOpen ? " with-doc" : ""}`}>
+      <div className="docpane" aria-hidden={!docOpen}>
+        <div className="dtool">
+          <span className="dname">
+            <DocIcon size={14} />
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{fileName}</span>
+          </span>
+          {shownVersion && shownVersion.version > 0 && (
+            <span className="dver">
+              Version {shownVersion.version}
+              {model.latest && shownVersion.version < model.latest.version ? ` of ${model.latest.version}` : ""}
+            </span>
+          )}
+          {counts && (
+            <span className="dcount">
+              {counts.changes} change{counts.changes === 1 ? "" : "s"} · {counts.comments} comment
+              {counts.comments === 1 ? "" : "s"}
+            </span>
+          )}
+          <span className="spacer" />
+          {edited && (
+            <button type="button" className="btn ddl" onClick={() => void downloadEdited()}>
+              <DownloadIcon />
+              Download .docx
+            </button>
+          )}
+        </div>
+        <div className="dcanvas">
+          <div className={`dopen${docLoading && !doc ? " show" : ""}`}>
+            <SectionSpinner size={40} />
+            Opening the document…
+          </div>
+          {doc && (
+            <DocView
+              key={`${doc.version}#${docKey}`}
+              bytes={doc.bytes}
+              author={author}
+              onHandle={onDocHandle}
+              onEdit={onDocEdit}
+              onError={(message) => setNotice(`The document couldn't be shown: ${message}`)}
+              loading={
+                <div className="dopen show">
+                  <SectionSpinner size={40} />
+                  Opening the document…
+                </div>
+              }
+            />
+          )}
+        </div>
+      </div>
+
       <div className="trail">
         <div className="tscroll" ref={scrollRef}>
           <div className="tinner">
@@ -1449,6 +1519,7 @@ function RunView({
               ) : (
                 <div className="turnend" key={`end-${item.end.turnId}`}>
                   <div className="tetext">{doneText(item.end)}</div>
+                  <LimitAction limit={item.end.limit} />
                   <TurnActions
                     sid={sid}
                     version={item.end.version}
@@ -1463,11 +1534,12 @@ function RunView({
             <div className="status">
               {busy ? <SectionSpinner size={64} /> : <RestMark />}
               <div
-                className={`statement${fading ? " out" : ""}${fatal || (lastEnd?.error && !busy) ? " error" : ""}`}
+                className={`statement${fading ? " out" : ""}${fatal || (lastEnd?.error && !lastEnd.limit && !busy) ? " error" : ""}`}
                 aria-live="polite"
               >
                 {shown.text}
               </div>
+              {!busy && lastEnd && <LimitAction limit={lastEnd.limit} />}
               {!busy && lastEnd && (
                 <TurnActions
                   sid={sid}
@@ -1544,56 +1616,6 @@ function RunView({
             )}
           </div>
           <div className="chint">Legalese AI is really good, but never rely on its work unchecked</div>
-        </div>
-      </div>
-
-      <div className="docpane" aria-hidden={!docOpen}>
-        <div className="dtool">
-          <span className="dname">
-            <DocIcon size={14} />
-            <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{fileName}</span>
-          </span>
-          {shownVersion && shownVersion.version > 0 && (
-            <span className="dver">
-              Version {shownVersion.version}
-              {model.latest && shownVersion.version < model.latest.version ? ` of ${model.latest.version}` : ""}
-            </span>
-          )}
-          {counts && (
-            <span className="dcount">
-              {counts.changes} change{counts.changes === 1 ? "" : "s"} · {counts.comments} comment
-              {counts.comments === 1 ? "" : "s"}
-            </span>
-          )}
-          <span className="spacer" />
-          {edited && (
-            <button type="button" className="btn ddl" onClick={() => void downloadEdited()}>
-              <DownloadIcon />
-              Download .docx
-            </button>
-          )}
-        </div>
-        <div className="dcanvas">
-          <div className={`dopen${docLoading && !doc ? " show" : ""}`}>
-            <SectionSpinner size={40} />
-            Opening the document…
-          </div>
-          {doc && (
-            <DocView
-              key={`${doc.version}#${docKey}`}
-              bytes={doc.bytes}
-              author={author}
-              onHandle={onDocHandle}
-              onEdit={onDocEdit}
-              onError={(message) => setNotice(`The document couldn't be shown: ${message}`)}
-              loading={
-                <div className="dopen show">
-                  <SectionSpinner size={40} />
-                  Opening the document…
-                </div>
-              }
-            />
-          )}
         </div>
       </div>
     </div>

@@ -36,8 +36,27 @@ export interface TurnEnd {
   /** The last version this turn wrote, or the latest one before it. */
   version?: DocVersion;
   error?: string;
+  /** The turn stopped at a daily AI limit: the plan's credits, or the
+   *  organization's own spend limit. */
+  limit?: Limit;
   aborted?: boolean;
 }
+
+export type Limit = "credits" | "spend";
+
+// The AI service's daily limits (HTTP 429, by their error codes). Both
+// reset at midnight UTC.
+const LIMITS: Record<string, Limit> = {
+  daily_token_limit_exceeded: "credits",
+  daily_ai_spend_limit_exceeded: "spend",
+};
+
+const LIMIT_TEXT: Record<Limit, string> = {
+  credits:
+    "You've used up today's AI credits. Upgrade to keep going now, or continue after midnight UTC, when they renew.",
+  spend:
+    "Your organization has reached its daily AI spend limit. An admin can raise it in the console; it resets at midnight UTC.",
+};
 
 export interface RunModel {
   entries: TrailEntry[];
@@ -260,10 +279,11 @@ export function applyEvent(m: RunModel, ev: SessionEvent): RunModel {
       return endTurn(m, turnId, aborted ? { aborted } : {});
     }
     case "error": {
-      const message = str(ev.message) ?? "Something went wrong.";
       const turnId = m.activeTurnId;
       if (!turnId) return { ...m, inText: false };
-      return endTurn(m, turnId, { error: message });
+      const limit = LIMITS[str(ev.code) ?? ""];
+      if (limit) return endTurn(m, turnId, { error: LIMIT_TEXT[limit], limit });
+      return endTurn(m, turnId, { error: str(ev.message) ?? "Something went wrong." });
     }
     case "ask-user": {
       const callId = str(ev.callId);
