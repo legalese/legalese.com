@@ -14,12 +14,11 @@
     "generate-md-routes": "npx ts-node --compilerOptions '{\"module\":\"commonjs\"}' scripts/generate-md-routes.ts",
     "build-search-index": "npx ts-node --compilerOptions '{\"module\":\"commonjs\"}' scripts/build-search-index.ts",
     "start": "next start",
-    "postinstall": "patch-package",
     "fetch-docs": "./scripts/fetch-l4-docs.sh"
   },
   "dependencies": {
-    "@stll/folio-core": "0.95.0",
-    "@stll/folio-react": "0.45.2",
+    "@stll/folio-core": "0.97.0",
+    "@stll/folio-react": "0.47.0",
     "@workos-inc/widgets": "^1.20.0",
     "classnames": "^2.5.1",
     "date-fns": "^3.3.1",
@@ -58,7 +57,6 @@
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.0.1",
     "d3-geo": "^3.1.2",
-    "patch-package": "^8.0.1",
     "postcss": "^8",
     "tailwindcss": "^3.3.0",
     "topojson-client": "^3.1.0",
