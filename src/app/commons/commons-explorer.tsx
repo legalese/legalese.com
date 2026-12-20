@@ -780,9 +780,6 @@ function OpenInVSCode({ law }: { law: LawFile }) {
     };
   }, [open]);
 
-  const size =
-    law.bytes != null ? `${fmt(law.files)} files, ${sizeText(law.bytes)}` : `${fmt(law.files)} files`;
-
   return (
     <div className="relative" ref={rootRef}>
       <button
@@ -796,10 +793,7 @@ function OpenInVSCode({ law }: { law: LawFile }) {
       </button>
       {open && (
         <div className="cmn-popover" role="dialog" aria-label="Open in VS Code">
-          <p>
-            Opens this law in VS Code with the L4 extension. Only its folder is cloned: {size}.
-            You choose where it goes.
-          </p>
+          <p>Clones only this encoding into a folder with the L4 extension for VS Code.</p>
           <a className="cmn-btn" href={cloneLink(`${REPO_URL}.git`, law.dir)} onClick={() => setOpen(false)}>
             Open in VS Code
           </a>
