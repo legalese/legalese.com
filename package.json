@@ -17,8 +17,8 @@
     "fetch-docs": "./scripts/fetch-l4-docs.sh"
   },
   "dependencies": {
-    "@stll/folio-core": "0.97.0",
-    "@stll/folio-react": "0.47.0",
+    "@stll/folio-core": "0.98.0",
+    "@stll/folio-react": "0.48.0",
     "@workos-inc/widgets": "^1.20.0",
     "classnames": "^2.5.1",
     "date-fns": "^3.3.1",
