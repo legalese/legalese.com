@@ -42,3 +42,8 @@ next-env.d.ts
 /public/search-index.min.json
 /public/doc-images/*
 /public/l4/
+
+# legalese/commons and what /commons is built from it (scripts/build-commons.mjs)
+/.commons/
+/.commons-build/
+/public/commons/

@@ -20,6 +20,12 @@ const Header = () => {
         <span className="text-2xl font-bold tracking-tight font-merriweather">{CMS_NAME}</span>
       </Link>
       <nav className="flex flex-wrap justify-center gap-4 md:gap-6 mt-4 md:mt-0">
+        <Link
+          href="/commons"
+          className="text-sm font-medium hover:text-accent transition-colors font-merriweather"
+        >
+          Commons
+        </Link>
         {headerPages.map((page) => (
           <Link 
             key={page.slug}

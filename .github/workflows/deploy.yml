@@ -9,6 +9,10 @@ on:
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
+  # Daily, so /commons keeps up with legalese/commons
+  schedule:
+    - cron: "17 3 * * *"
+
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
@@ -43,6 +47,9 @@ jobs:
 
       - name: Build with Next.js
         run: npm run build
+        env:
+          # File sizes on /commons come from GitHub's API
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5

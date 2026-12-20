@@ -8,7 +8,9 @@
   "private": true,
   "scripts": {
     "dev": "next",
-    "build": "npm run fetch-docs && npm run build-search-index && next build && npm run generate-md-routes",
+    "build": "npm run fetch-docs && npm run commons && npm run build-search-index && next build && npm run generate-md-routes",
+    "commons": "./scripts/fetch-commons.sh && node scripts/build-commons.mjs",
+    "commons-og": "node scripts/commons-og-image.mjs",
     "generate-md-routes": "npx ts-node --compilerOptions '{\"module\":\"commonjs\"}' scripts/generate-md-routes.ts",
     "build-search-index": "npx ts-node --compilerOptions '{\"module\":\"commonjs\"}' scripts/build-search-index.ts",
     "start": "next start",
@@ -56,10 +58,13 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.0.1",
+    "d3-geo": "^3.1.2",
     "patch-package": "^8.0.1",
     "postcss": "^8",
     "tailwindcss": "^3.3.0",
+    "topojson-client": "^3.1.0",
     "ts-node": "^10.9.2",
-    "typescript": "^5"
+    "typescript": "^5",
+    "world-atlas": "^2.0.2"
   }
 }

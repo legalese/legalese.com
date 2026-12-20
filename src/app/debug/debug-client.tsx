@@ -7,6 +7,7 @@ import { useConsole } from "../console/console-context";
 import { OrgSetup } from "../console/org-setup";
 import { SectionSpinner } from "../console/section-spinner";
 import { startLogin } from "@/lib/auth-login";
+import { EXTENSION_URL, cloneLink } from "@/lib/vscode-clone";
 import { HowItWorks } from "./how-it-works";
 import { DocView, type DocHandle } from "./doc-view";
 import { saveForm, takeForm } from "./draft-store";
@@ -14,6 +15,7 @@ import {
   CLOUD_SESSIONS_PERMISSION,
   DOCX_TYPE,
   MAX_DRAFT_BYTES,
+  SESSIONS_API_URL,
   SessionsClient,
   SessionsError,
   describeError,
@@ -41,14 +43,12 @@ import { COMMONS_MCP } from "./review-instructions";
 import { MAX_SEED_NAME_BYTES, seedOf } from "./seed";
 
 const KIND = "debug";
-/** The Legalese AI extension for VS Code. */
-const EXTENSION_ID = "legalese.l4-vscode";
-const EXTENSION_URL = `https://marketplace.visualstudio.com/items?itemName=${EXTENSION_ID}`;
 
 /** Opens VS Code, which hands the link to the extension (and offers to
- *  install the extension first when it isn't installed). */
-function cloneLink(sid: string): string {
-  return `vscode://${EXTENSION_ID}/cloud-session?sid=${encodeURIComponent(sid)}&action=clone`;
+ *  install the extension first when it isn't installed): clone the
+ *  session's files. */
+function sessionCloneLink(sid: string): string {
+  return cloneLink(`${SESSIONS_API_URL}/git/${sid}.git`);
 }
 const SID_RE = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
 
@@ -272,7 +272,7 @@ function ClonePopover({ sid }: { sid: string }) {
             Clone the repository of artifacts created in this process with the
             encoded rules in L4.
           </p>
-          <a className="btn" href={cloneLink(sid)} onClick={() => setOpen(false)}>
+          <a className="btn" href={sessionCloneLink(sid)} onClick={() => setOpen(false)}>
             <CloneIcon />
             Clone in VS Code
           </a>
