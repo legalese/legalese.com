@@ -11,6 +11,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Site root
   entries.push({ url: `${SITE_URL}/`, changeFrequency: 'weekly', priority: 1 });
 
+  // Legalese Commons
+  entries.push({ url: `${SITE_URL}/commons`, changeFrequency: 'daily', priority: 0.9 });
+
   // L4 markdown docs root
   entries.push({ url: `${SITE_URL}/l4/index.md`, changeFrequency: 'weekly', priority: 0.9 });
 

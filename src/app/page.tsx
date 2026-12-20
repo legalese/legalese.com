@@ -6,6 +6,7 @@ import { getAllPosts } from "../lib/api";
 import { CtaSection } from "@/app/_components/cta-section";
 import { HeroAscii } from "@/app/_components/hero-ascii";
 import Link from "next/link";
+import { CopyField } from "@/app/_components/copy-field";
 
 export default function Index() {
   const allPosts = getAllPosts();
@@ -34,7 +35,6 @@ export default function Index() {
               </h1>
               <p className="text-xl md:text-2xl text-gray-600 mb-8 leading-relaxed [text-shadow:0_0_14px_#fffbeb,0_0_4px_#fffbeb]">
                 Legalese builds governance &amp; compliance solutions for our AI future.
-                With L4 we treat legal policy and contracts as executable specifications for use by humans and AI.
               </p>
               <div className="flex flex-wrap gap-4">
                 <a 
@@ -53,6 +53,12 @@ export default function Index() {
                 >
                   Explore L4
                 </a>
+              </div>
+              <div className="mt-6 max-w-[32rem]">
+                <label htmlFor="skills-marketplace" className="mb-2 block text-sm font-medium text-gray-700 [text-shadow:0_0_14px_#fffbeb,0_0_4px_#fffbeb]">
+                  Add the Legalese skills marketplace to Claude
+                </label>
+                <CopyField id="skills-marketplace" value="https://github.com/legalese/cloud-rules" icon translucent />
               </div>
             </div>
           </section>
@@ -98,7 +104,7 @@ export default function Index() {
                 </p>
               </div>
             </div>
-            <div className="text-center mt-8">
+            <div className="mt-8 flex flex-wrap justify-center gap-x-8 gap-y-2">
               <a 
                 href="https://github.com/legalese/l4-ide" 
                 target="_blank" 
@@ -107,6 +113,12 @@ export default function Index() {
               >
                 View on GitHub →
               </a>
+              <Link
+                href="/commons"
+                className="text-accent font-medium hover:text-accent-hover transition-colors"
+              >
+                The world’s laws as code →
+              </Link>
             </div>
           </div>
         </section>

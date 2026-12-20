@@ -1,0 +1,298 @@
+/* legalese.com/commons: the map's labels and hover cards, the search card,
+   an encoding's details. Layout is Tailwind; this is what it can't say well. */
+
+.cmn {
+  --cmn-accent: #c8376a;
+  --cmn-accent-dark: #7a2839;
+  --cmn-teal: #2f6469;
+  --cmn-line: #f1e7d0;
+}
+
+.cmn-link {
+  color: var(--cmn-accent);
+}
+.cmn-link:hover {
+  color: var(--cmn-accent-dark);
+}
+button.cmn-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+/* The map fades in under the heading. */
+.cmn-mapfade {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 110px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 110px);
+}
+@media (max-width: 767px) {
+  .cmn-mapfade {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 40px);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 40px);
+  }
+}
+
+.cmn-hit rect {
+  fill: transparent;
+  pointer-events: all;
+  cursor: pointer;
+}
+
+.cmn-labels text {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  paint-order: stroke;
+  stroke: #fffcf3;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+.cmn-lb {
+  font-size: 14px;
+  font-weight: 600;
+  fill: #111827;
+}
+.cmn-lc {
+  fill: var(--cmn-accent);
+  font-weight: 700;
+}
+.cmn-lt {
+  font-size: 12.5px;
+  font-weight: 500;
+  fill: var(--cmn-teal);
+}
+.cmn-ltc {
+  font-weight: 600;
+}
+.cmn-place {
+  cursor: pointer;
+  outline: none;
+}
+.cmn-place:hover text,
+.cmn-place:focus-visible text {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 767px) {
+  .cmn-labels {
+    display: none;
+  }
+}
+
+.cmn-card {
+  position: absolute;
+  z-index: 5;
+  width: 210px;
+  background: #fff;
+  border: 1px solid var(--cmn-line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 14px 30px -10px rgba(120, 53, 15, 0.28);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.cmn-chip {
+  border: 1px solid var(--cmn-line);
+  background: #fff;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 14px;
+}
+
+/* The search card, over the bottom of the map. */
+.cmn-search {
+  background: #fff;
+  border-radius: 16px;
+  padding: 18px 18px 16px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.95) inset, 0 24px 48px -16px rgba(120, 53, 15, 0.28),
+    0 2px 6px rgba(17, 24, 39, 0.06);
+}
+.cmn-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 16px;
+  background: #fff;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 12px;
+}
+.cmn-field:focus-within {
+  background: #fff;
+  border-color: var(--cmn-accent);
+  box-shadow: 0 0 0 3px rgba(200, 55, 106, 0.12);
+}
+.cmn-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  font-size: 18px;
+  background: transparent;
+}
+.cmn-field input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+.cmn-field input::placeholder {
+  color: #6b7280;
+}
+.cmn-field kbd {
+  font: 12px ui-monospace, Menlo, monospace;
+  color: #6b7280;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.cmn-select {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 4px 8px;
+  background: #fff;
+  color: #111827;
+  max-width: 240px;
+}
+
+.cmn-result {
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+.cmn-result.on {
+  background: #fffbf2;
+  border-color: var(--cmn-line);
+}
+.cmn-result.open {
+  background: #fff;
+  border-color: #efe4cc;
+  box-shadow: 0 10px 24px -14px rgba(120, 53, 15, 0.3);
+}
+.cmn-result-head {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.cmn-result-head:hover {
+  background: #fffbf2;
+}
+
+.cmn-detail {
+  padding: 4px 14px 16px;
+}
+.cmn-status {
+  margin-top: 20px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #78350f;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.cmn-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 14px 20px;
+  margin-top: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--cmn-line);
+  border-bottom: 1px solid var(--cmn-line);
+}
+.cmn-dl {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.cmn-dl > div {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr;
+  gap: 12px;
+}
+@media (max-width: 639px) {
+  .cmn-dl > div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+.cmn-dl dt {
+  font-weight: 600;
+  color: #111827;
+}
+.cmn-dl dd {
+  color: #374151;
+  overflow-wrap: anywhere;
+}
+.cmn-questions {
+  list-style: disc;
+  padding-left: 1.2rem;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #374151;
+}
+.cmn-questions li + li {
+  margin-top: 3px;
+}
+.cmn-questions.all {
+  max-height: 22rem;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+.cmn-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--cmn-accent);
+  color: #fff;
+  border: 2px solid var(--cmn-accent);
+  border-radius: 10px;
+  padding: 8px 18px;
+  font-weight: 600;
+  font-size: 15px;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.cmn-btn:hover {
+  background: var(--cmn-accent-dark);
+  border-color: var(--cmn-accent-dark);
+  color: #fff;
+}
+.cmn-btn.ghost {
+  background: #fff;
+  color: #111827;
+  border-color: #111827;
+}
+.cmn-btn.ghost:hover {
+  background: #111827;
+  color: #fff;
+}
+.cmn-popover {
+  position: absolute;
+  z-index: 10;
+  bottom: calc(100% + 10px);
+  left: 0;
+  width: 300px;
+  background: #fff;
+  border: 1px solid #efe4cc;
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: 0 18px 40px -14px rgba(120, 53, 15, 0.35);
+  font-size: 14px;
+  line-height: 1.5;
+  color: #374151;
+}
+.cmn-popover p:first-child {
+  margin-bottom: 10px;
+}
+
+/* What a Get involved link opens: a box under it. */
+.cmn-reveal {
+  margin-top: 12px;
+  max-width: 560px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f3f4f6;
+}
