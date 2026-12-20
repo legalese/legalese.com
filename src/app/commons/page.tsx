@@ -62,7 +62,7 @@ export default function CommonsPage() {
   const heading = (
     <>
       <Header />
-      <div className="relative z-[1] text-center pt-4 pb-2 md:pt-9 [text-shadow:0_0_14px_#fffdf6,0_0_4px_#fffdf6]">
+      <div className="relative z-[1] text-center pt-0 pb-2 md:pt-[11px] [text-shadow:0_0_14px_#fffdf6,0_0_4px_#fffdf6]">
         <h1 className="mb-3.5 text-5xl md:text-[52px] font-black leading-[1.05] tracking-tighter">
           Legalese Commons
         </h1>
