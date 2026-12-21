@@ -3,12 +3,12 @@
 // folio's editor (@stll/folio-react), loaded on demand by doc-view.tsx.
 
 import "@stll/folio-react/editor.css";
+import { removeReviewHistory } from "@stll/folio-core/docx";
 import enMessages from "@stll/folio-core/i18n/messages/en";
 import { DocxEditor, type DocxEditorRef } from "@stll/folio-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { IntlProvider } from "use-intl";
 import type { DocViewProps } from "./doc-view";
-import { withoutFolioMarkup } from "./folio-markup";
 
 /** A zoom at which a Letter page, folio's comment column and its outline
  *  rail fit in `width`, so comments sit beside the text rather than in a
@@ -53,7 +53,7 @@ export default function FolioView({ bytes, author, onHandle, onEdit, onError, lo
     onHandle({
       save: async () => {
         const saved = await ref.current?.save();
-        return saved ? await withoutFolioMarkup(saved) : null;
+        return saved ? await removeReviewHistory(saved) : null;
       },
     });
     return () => onHandle(null);
