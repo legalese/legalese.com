@@ -199,6 +199,7 @@ function CommonsMap({ page, onChoose }: { page: CommonsPage; onChoose: (code: st
   return (
     <div className="relative mx-auto max-w-[1440px] -mt-2 md:-mt-8">
       <div className="cmn-mapfade relative">
+        <div className="cmn-wave-glint" aria-hidden="true" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/commons/map.svg" alt="" width={W} height={H} className="block h-auto w-full" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
