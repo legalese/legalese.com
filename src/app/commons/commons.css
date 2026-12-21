@@ -35,6 +35,46 @@ button.cmn-link {
   }
 }
 
+/* A wave keeps sweeping across the map, one map-width apart: as one leaves on
+   the right the next comes in on the left. It shows copies of the section
+   signs in white with a crimson glow and of the dots darker, laid over them. */
+.cmn-wave {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cmn-mapfade {
+    container-type: inline-size; /* 100cqw: the map's width */
+  }
+  .cmn-wave {
+    display: block;
+    -webkit-mask-image: linear-gradient(105deg, transparent 43%, #000 48.5%, #000 51.5%, transparent 57%);
+    mask-image: linear-gradient(105deg, transparent 43%, #000 48.5%, #000 51.5%, transparent 57%);
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-repeat: repeat-x;
+    mask-repeat: repeat-x;
+    animation: cmn-wave 5s linear infinite;
+  }
+  .cmn-wave-dots {
+    filter: brightness(0);
+  }
+  .cmn-wave-sections {
+    /* White; the two sharp white shadows make the paler signs near solid. */
+    filter: brightness(0) invert(1) drop-shadow(0 0 0 #fff) drop-shadow(0 0 0 #fff)
+      drop-shadow(0 0 2px rgba(200, 55, 106, 0.65));
+  }
+}
+@keyframes cmn-wave {
+  from {
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+  }
+  to {
+    -webkit-mask-position: 100cqw 0;
+    mask-position: 100cqw 0;
+  }
+}
+
 .cmn-hit rect {
   fill: transparent;
   pointer-events: all;

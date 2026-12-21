@@ -201,6 +201,14 @@ function CommonsMap({ page, onChoose }: { page: CommonsPage; onChoose: (code: st
       <div className="cmn-mapfade relative">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/commons/map.svg" alt="" width={W} height={H} className="block h-auto w-full" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/commons/map-sections.svg" alt="" width={W} height={H} className="absolute inset-0 h-full w-full" />
+        <div className="cmn-wave absolute inset-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/commons/map-dots.svg" alt="" width={W} height={H} className="cmn-wave-dots absolute inset-0 h-full w-full" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/commons/map-sections.svg" alt="" width={W} height={H} className="cmn-wave-sections absolute inset-0 h-full w-full" />
+        </div>
         <svg
           className="absolute inset-0 h-full w-full"
           viewBox={`0 0 ${W} ${H}`}

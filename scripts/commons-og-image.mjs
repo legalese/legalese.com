@@ -19,6 +19,7 @@ import { pathToFileURL } from "node:url";
 const ROOT = process.cwd();
 const PAGE = join(ROOT, ".commons-build", "page.json");
 const MAP = join(ROOT, "public", "commons", "map.svg");
+const SECTIONS = join(ROOT, "public", "commons", "map-sections.svg");
 const LOGO = join(ROOT, "public", "assets", "logos", "legalese-logo.png");
 const OUT = join(ROOT, "public", "opengraph", "commons.png");
 
@@ -38,7 +39,7 @@ if (!chrome) {
   console.error("commons-og-image: no Chrome found; set CHROME_PATH");
   process.exit(1);
 }
-if (!existsSync(PAGE) || !existsSync(MAP)) {
+if (!existsSync(PAGE) || !existsSync(MAP) || !existsSync(SECTIONS)) {
   console.error("commons-og-image: no Commons build; run npm run commons first");
   process.exit(1);
 }
@@ -79,7 +80,7 @@ p b{color:#C8376A;font-weight:700}
 .map{position:absolute;left:50%;top:180px;width:1020px;transform:translateX(-50%);
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 110px);mask-image:linear-gradient(to bottom,transparent 0,#000 110px)}
 .map img,.map svg{display:block;width:100%;height:auto}
-.map svg{position:absolute;inset:0;height:100%}
+.map svg,.map .over{position:absolute;inset:0;height:100%}
 text{font-family:Inter,system-ui,sans-serif;paint-order:stroke;stroke:#fffcf3;stroke-width:5px;stroke-linejoin:round}
 .lb{font-size:16px;font-weight:600;fill:#111827}
 .lt{font-size:14px;font-weight:500;fill:#2f6469}
@@ -91,7 +92,7 @@ text{font-family:Inter,system-ui,sans-serif;paint-order:stroke;stroke:#fffcf3;st
 <p>Open rules-as-code encodings of laws and public policy</p>
 <p><b>Thousands</b> of encodings from all over the world, free to use and build on</p>
 </div>
-<div class="map"><img src="${pathToFileURL(MAP)}" alt=""><svg viewBox="0 0 ${W} ${H}">${labels}</svg></div>
+<div class="map"><img src="${pathToFileURL(MAP)}" alt=""><img class="over" src="${pathToFileURL(SECTIONS)}" alt=""><svg viewBox="0 0 ${W} ${H}">${labels}</svg></div>
 </body></html>
 `;
 
