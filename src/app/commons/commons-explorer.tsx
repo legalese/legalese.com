@@ -22,6 +22,12 @@ const fmt = (n: number) => n.toLocaleString("en-GB");
 const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 const count = (n: number) => (n < WORDS.length ? WORDS[n] : fmt(n));
 
+/** Scroll the page by `by` pixels, smoothly unless the reader asks for less motion. */
+function scrollPage(by: number) {
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollBy({ top: by, behavior: still ? "auto" : "smooth" });
+}
+
 function sizeText(bytes: number): string {
   if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(bytes >= 1e7 ? 0 : 1).replace(/\.0$/, "")} MB`;
   if (bytes >= 1e3) return `${Math.round(bytes / 1e3)} KB`;
@@ -458,11 +464,23 @@ function Search({
     const want = last.getBoundingClientRect().bottom + 24 - view;
     const room = card.getBoundingClientRect().top - 24;
     const by = Math.min(want, room);
-    if (by > 0) {
-      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollBy({ top: by, behavior: still ? "auto" : "smooth" });
-    }
+    if (by > 0) scrollPage(by);
   }, [typed, visible.length, rootRef]);
+
+  // Once an opened result's details are in, bring them on screen, but no
+  // further than keeps the result above it (or, for the first, the count
+  // line) in view.
+  const revealOpened = (i: number) => {
+    const list = listRef.current;
+    const box = list?.children[i];
+    if (!list || !box) return;
+    const above = i > 0 ? list.children[i - 1] : list.previousElementSibling;
+    const view = window.visualViewport?.height ?? window.innerHeight;
+    const room = (above ?? box).getBoundingClientRect().top - 16;
+    const want = box.getBoundingClientRect().bottom + 24 - view;
+    if (room < 0) scrollPage(room);
+    else if (want > 0) scrollPage(Math.min(want, room));
+  };
 
   const placeName = (e: IndexEntry) =>
     index
@@ -581,13 +599,15 @@ function Search({
                       <span className="text-base font-semibold text-gray-900">{e.t}</span>
                       <span className="text-sm text-gray-500">{placeName(e)}</span>
                     </span>
-                    <span className="mt-0.5 block text-sm text-gray-600">
-                      {e.e}
-                      {e.n > 0 && ` · ${fmt(e.n)} ${e.n === 1 ? "question" : "questions"}`}
-                      {e.sc && ` · ${e.sc}`}
-                    </span>
+                    {!isOpen && (
+                      <span className="mt-0.5 block text-sm text-gray-600">
+                        {e.e}
+                        {e.n > 0 && ` · ${fmt(e.n)} ${e.n === 1 ? "question" : "questions"}`}
+                        {e.sc && ` · ${e.sc}`}
+                      </span>
+                    )}
                   </button>
-                  {isOpen && <Detail entry={e} />}
+                  {isOpen && <Detail entry={e} onReady={() => revealOpened(i)} />}
                 </li>
               );
             })}
@@ -607,11 +627,22 @@ function Search({
 
 // ── an encoding's details ─────────────────────────────────────────────
 
-function Detail({ entry }: { entry: IndexEntry }) {
+function Detail({ entry, onReady }: { entry: IndexEntry; onReady?: () => void }) {
   const [law, setLaw] = useState<LawFile | null>(null);
   const [failed, setFailed] = useState(false);
   const [row, setRow] = useState(entry.e);
   const [allQuestions, setAllQuestions] = useState(false);
+
+  // Tell the list once the details have rendered, so it can scroll to them.
+  const ready = useRef(onReady);
+  ready.current = onReady;
+  const told = useRef(false);
+  useEffect(() => {
+    if ((law || failed) && !told.current) {
+      told.current = true;
+      ready.current?.();
+    }
+  }, [law, failed]);
 
   useEffect(() => {
     let live = true;

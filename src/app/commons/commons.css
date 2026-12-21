@@ -175,8 +175,12 @@ button.cmn-link {
   padding: 10px 12px;
   border-radius: 12px;
 }
-.cmn-result-head:hover {
+.cmn-result-head:hover,
+.cmn-result.open .cmn-result-head {
   background: #fffbf2;
+}
+.cmn-result.open .cmn-result-head {
+  border-radius: 11px 11px 0 0;
 }
 
 .cmn-detail {
