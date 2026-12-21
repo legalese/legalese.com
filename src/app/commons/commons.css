@@ -2,6 +2,7 @@
    an encoding's details. Layout is Tailwind; this is what it can't say well. */
 
 .cmn {
+  --cmn-glint: rgba(255, 255, 255, 0.6);
   --cmn-accent: #c8376a;
   --cmn-accent-dark: #7a2839;
   --cmn-teal: #2f6469;
@@ -38,7 +39,8 @@ button.cmn-link {
 /* A wave keeps sweeping across the map, one map-width apart: as one leaves on
    the right the next comes in on the left. It shows copies of the section
    signs in white with a crimson glow and of the dots darker, laid over them. */
-.cmn-wave {
+.cmn-wave,
+.cmn-wave-glint {
   display: none;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -63,6 +65,31 @@ button.cmn-link {
     filter: brightness(0) invert(1) drop-shadow(0 0 0 #fff) drop-shadow(0 0 0 #fff)
       drop-shadow(0 0 2px rgba(200, 55, 106, 0.65));
   }
+  /* The same band in the background, under the glyphs and 30px behind them,
+     fading out at the map's left and right edges. */
+  .cmn-wave-glint {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -30px;
+    right: 0;
+    z-index: -1;
+    background: var(--cmn-glint);
+    -webkit-mask-image:
+      linear-gradient(105deg, transparent 36%, #000 50%, transparent 64%),
+      linear-gradient(to right, transparent 30px, #000 150px, #000 calc(100% - 120px), transparent);
+    mask-image:
+      linear-gradient(105deg, transparent 36%, #000 50%, transparent 64%),
+      linear-gradient(to right, transparent 30px, #000 150px, #000 calc(100% - 120px), transparent);
+    -webkit-mask-size: 100cqw 100%, 100% 100%;
+    mask-size: 100cqw 100%, 100% 100%;
+    -webkit-mask-repeat: repeat-x, no-repeat;
+    mask-repeat: repeat-x, no-repeat;
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+    animation: cmn-wave-glint 5s linear infinite;
+  }
 }
 @keyframes cmn-wave {
   from {
@@ -72,6 +99,16 @@ button.cmn-link {
   to {
     -webkit-mask-position: 100cqw 0;
     mask-position: 100cqw 0;
+  }
+}
+@keyframes cmn-wave-glint {
+  from {
+    -webkit-mask-position: 0 0, 0 0;
+    mask-position: 0 0, 0 0;
+  }
+  to {
+    -webkit-mask-position: 100cqw 0, 0 0;
+    mask-position: 100cqw 0, 0 0;
   }
 }
 
