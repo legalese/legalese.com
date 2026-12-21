@@ -8,7 +8,9 @@
  *                                   answers, loaded just after the index
  *   public/commons/laws/<law>.json  a law and its encodings in full, loaded when
  *                                   one of them is opened
- *   public/commons/map.svg          the map's glyphs
+ *   public/commons/map.svg          the map's glyphs but its section signs
+ *   public/commons/map-sections.svg its section signs, laid over map.svg
+ *   public/commons/map-dots.svg     its dots alone, for the wave that darkens them
  *   .commons-build/page.json        what the page shows itself: the figures,
  *                                   the places and the map's labels
  *
@@ -99,7 +101,12 @@ function lawOf(p) {
   return found;
 }
 
-const encodingDirs = paths.filter((p) => baseOf(p) === "encoding.json").map(dirOf);
+// An encoding that targets unstable needs an l4 newer than the release, so
+// it and its files are left out until it targets main.
+const manifestDirs = paths.filter((p) => baseOf(p) === "encoding.json").map(dirOf);
+const unstableDirs = manifestDirs.filter((d) => readJson(`${d}/encoding.json`)?.target === "unstable");
+const isUnstable = (p) => unstableDirs.some((d) => p.startsWith(d + "/"));
+const encodingDirs = manifestDirs.filter((d) => !unstableDirs.includes(d));
 for (const d of encodingDirs) {
   if (lawOf(d + "/x")) continue;
   const i = d.indexOf("/encodings");
@@ -110,7 +117,7 @@ for (const d of encodingDirs) {
 const lawFiles = new Map(); // law dir → paths
 for (const p of paths) {
   const law = lawOf(p);
-  if (!law) continue;
+  if (!law || isUnstable(p)) continue;
   if (!lawFiles.has(law)) lawFiles.set(law, []);
   lawFiles.get(law).push(p);
 }
@@ -502,46 +509,61 @@ const glyphOf = (cell) => (cell === "" ? "·" : levelOf.get(cell) === 1 ? ":" : 
 const classOf = (cell, bold) => (cell === "" ? "g0" : `g${levelOf.get(cell)}`) + (bold ? " m" : "");
 const fmtX = (n) => String(Math.round(n * 10) / 10);
 
-let rowsSvg = "";
 const hits = new Map(); // place code → [[row, col, length], …]
 for (let r = 0; r < ROWS; r++) {
-  const y = fmtX(r * CH + CH * 0.86);
-  let spans = "";
-  let cur = undefined;
-  let xs = [];
-  let gs = "";
-  const flush = () => {
-    if (cur != null && xs.length) spans += `<tspan class="${cur}" x="${xs.join(" ")}">${gs}</tspan>`;
-    xs = [];
-    gs = "";
-  };
-  for (let c = 0; c <= COLS; c++) {
-    const cell = c < COLS ? grid[r][c] : null;
-    const cls = cell == null ? null : classOf(cell, marked.has(`${r},${c}`));
-    if (cls !== cur) {
-      flush();
-      cur = cls;
-    }
-    if (cell != null) {
-      xs.push(fmtX(c * CW + CW / 2));
-      gs += glyphOf(cell);
-    }
-    if (cell) {
-      const runs = hits.get(cell) ?? [];
-      const last = runs[runs.length - 1];
-      if (last && last[0] === r && last[1] + last[2] === c) last[2]++;
-      else runs.push([r, c, 1]);
-      hits.set(cell, runs);
-    }
+  for (let c = 0; c < COLS; c++) {
+    const cell = grid[r][c];
+    if (!cell) continue;
+    const runs = hits.get(cell) ?? [];
+    const last = runs[runs.length - 1];
+    if (last && last[0] === r && last[1] + last[2] === c) last[2]++;
+    else runs.push([r, c, 1]);
+    hits.set(cell, runs);
   }
-  if (spans) rowsSvg += `<text y="${y}">${spans}</text>\n`;
 }
 
-const mapSvg = `<?xml version="1.0" encoding="UTF-8"?>
+/** The glyph rows of the cells `keep` lets through. */
+function rowsOf(keep) {
+  let rows = "";
+  for (let r = 0; r < ROWS; r++) {
+    const y = fmtX(r * CH + CH * 0.86);
+    let spans = "";
+    let cur = undefined;
+    let xs = [];
+    let gs = "";
+    const flush = () => {
+      if (cur != null && xs.length) spans += `<tspan class="${cur}" x="${xs.join(" ")}">${gs}</tspan>`;
+      xs = [];
+      gs = "";
+    };
+    for (let c = 0; c <= COLS; c++) {
+      const g = c < COLS ? grid[r][c] : null;
+      const cell = g != null && keep(g) ? g : null;
+      const cls = cell == null ? null : classOf(cell, marked.has(`${r},${c}`));
+      if (cls !== cur) {
+        flush();
+        cur = cls;
+      }
+      if (cell != null) {
+        xs.push(fmtX(c * CW + CW / 2));
+        gs += glyphOf(cell);
+      }
+    }
+    if (spans) rows += `<text y="${y}">${spans}</text>\n`;
+  }
+  return rows;
+}
+
+const svgOf = (rows) => `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
-<style>text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}.g0{fill:#111827;fill-opacity:.42}.g1{fill:#3A7A80;font-weight:700}.g2{fill:#C8376A;fill-opacity:.55}.g3{fill:#C8376A;fill-opacity:.8}.g4{fill:#C8376A}.m{font-weight:800}</style>
-${rowsSvg}</svg>
+<style>text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}.g0{fill:#111827;fill-opacity:.5;font-weight:700}.g1{fill:#3A7A80;font-weight:700}.g2{fill:#C8376A;fill-opacity:.55}.g3{fill:#C8376A;fill-opacity:.8}.g4{fill:#C8376A}.m{font-weight:800}</style>
+${rows}</svg>
 `;
+// Layers, so the page's wave can light the section signs and darken the dots.
+const isSection = (cell) => glyphOf(cell) === "§";
+const mapSvg = svgOf(rowsOf((cell) => !isSection(cell)));
+const sectionsSvg = svgOf(rowsOf(isSection));
+const dotsSvg = svgOf(rowsOf((cell) => cell === ""));
 
 // ── write ──────────────────────────────────────────────────────────────
 
@@ -633,6 +655,8 @@ for (const info of lawInfo.values()) {
 }
 
 writeFileSync(join(OUT_PUBLIC, "map.svg"), mapSvg);
+writeFileSync(join(OUT_PUBLIC, "map-sections.svg"), sectionsSvg);
+writeFileSync(join(OUT_PUBLIC, "map-dots.svg"), dotsSvg);
 
 const CALLOUT = { x: 628, y: 96, step: 16 };
 const page = {
