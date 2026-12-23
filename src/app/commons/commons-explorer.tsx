@@ -608,11 +608,11 @@ function Search({
                       <span className="text-base font-semibold text-gray-900">{e.t}</span>
                       <span className="text-sm text-gray-500">{placeName(e)}</span>
                     </span>
-                    {!isOpen && (
+                    {!isOpen && (e.n > 0 || e.sc) && (
                       <span className="mt-0.5 block text-sm text-gray-600">
-                        {e.e}
-                        {e.n > 0 && ` · ${fmt(e.n)} ${e.n === 1 ? "question" : "questions"}`}
-                        {e.sc && ` · ${e.sc}`}
+                        {[e.n > 0 && `${fmt(e.n)} ${e.n === 1 ? "question" : "questions"}`, e.sc]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
                     )}
                   </button>
@@ -677,11 +677,7 @@ function Detail({ entry, onReady }: { entry: IndexEntry; onReady?: () => void })
 
   return (
     <div className="cmn-detail">
-      <div className="text-[15px] text-gray-700">
-        Encoding <b className="font-semibold text-gray-900">{enc.row}</b>
-        {enc.version && <>, version {enc.version}</>}
-        {law.citation && <span className="text-gray-500"> · {law.citation}</span>}
-      </div>
+      {law.citation && <div className="text-[15px] text-gray-500">{law.citation}</div>}
 
       {enc.seat && (
         <p className="mt-4 text-[15px] leading-relaxed text-gray-700">
@@ -743,6 +739,13 @@ function Detail({ entry, onReady }: { entry: IndexEntry; onReady?: () => void })
             </dd>
           </div>
         )}
+        <div>
+          <dt>Encoding</dt>
+          <dd>
+            {enc.row}
+            {enc.version && <>, version {enc.version}</>}
+          </dd>
+        </div>
         {others.length > 0 && (
           <div>
             <dt>Other encodings</dt>
