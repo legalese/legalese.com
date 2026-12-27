@@ -1,5 +1,8 @@
 // What the page tells Legalese AI about a review, ahead of the reader's
 // own words in the first message. The trail hides it (see parseMessage).
+//
+// It says what to look for, not which tools to use or which words to
+// search for: a draft can be any kind of legal text, in any language.
 
 /** The Legalese Commons MCP server, attached when the reader ticks it. */
 export const COMMONS_MCP = { name: "commons", url: "https://commons.utility.workers.dev/" };
@@ -8,6 +11,26 @@ export const COMMONS_MCP = { name: "commons", url: "https://commons.utility.work
 export interface ContextFile {
   name: string;
   path?: string;
+}
+
+/** The ways a legal text is weak or wrong, the most common first. */
+function checks(commons: boolean): string[] {
+  return [
+    "References. Pointers, inside or outside the text, to something that doesn't exist or isn't what the text takes it for, and terms with no definition, more than one, or an inconsistent use.",
+    "Vagueness. Terms whose application is a matter of degree or judgement. Report one when the answer to a seat's question turns on it. It is often deliberate, so say whom it favours and what a measurable standard would be.",
+    "Gaps. Situations, actors and values the text leaves undecided, above all the ones it never mentions.",
+    "Contradictions. Provisions that cannot all be met, or that answer the same question differently, anywhere in the draft and what belongs to it. Compare their answers for every input, not only the likely ones.",
+    "Definitions. A meaning wider, narrower or other than the provisions that use it need, and terms with more than one meaning left undefined.",
+    "Structural ambiguity. Wording whose parts can be grouped or attached in more than one way. Encode each reading and look for a case in which they differ.",
+    "Deontic force. Norms that leave unclear whether they are an obligation, a prohibition, a permission, a power, a condition or only a statement, or that don't keep to one. Report one when another reading changes what someone owes or may do.",
+    "Time and quantity. Periods, thresholds and calculations that leave open where they start, their unit, whether the limit itself is included, or the order of steps and rounding. Test at each limit and on both sides of it. An encoding always settles these points, so check that the draft does.",
+    "Incomplete norms. Obligations with nobody to bear them, no time for performance or no consequence, and courses of events that lead nowhere. Follow each course of events, including those in which someone does nothing. A consequence the encoding supplies by default is not one the draft states.",
+    "Unintended outcomes. Results that are clear and consistent but defeat the draft's purpose, and ways to keep to its words while doing so. Test what it promises each seat against every input, and research how comparable provisions have failed in practice.",
+    "Circular and idle provisions. Rules or definitions that depend on themselves, and provisions that can never apply or change nothing. Evaluating a circular rule may never finish.",
+    `Conflict with outside law. Law the draft relies on that is not in force or doesn't say what the draft assumes, and law that overrides or voids a provision whatever the draft says. Look in ${
+      commons ? "Legalese Commons, which is connected, in " : ""
+    }the user's deployed rules and on the web, and rely on official sources. Keep that law apart from the draft's encoding, and test the draft against it.`,
+  ];
 }
 
 export function reviewInstructions({
@@ -20,8 +43,8 @@ export function reviewInstructions({
   context?: ContextFile[];
 }): string {
   return [
-    `Review the attached draft, ${path} in your files, by encoding it in L4, and find its gaps and inconsistencies, weighed by what the user says below about their side and purpose.`,
-    `When you find L4 files that bear on the draft, in the user's deployed rules${commons ? " or in Legalese Commons" : ""}, copy them into your files and work from those copies.`,
+    `Review the attached draft, ${path} in your files: find where its text is weak or wrong, weighed by what the user says below about their side and purpose. If they ask for something narrower, do only the parts of this that serve it.`,
+
     ...(context.length > 0
       ? [
           `The other attachments are context for the review; leave them unchanged: ${context
@@ -29,13 +52,29 @@ export function reviewInstructions({
             .join(", ")}.`,
         ]
       : []),
-    "Give it back as the same Word document: fixes as tracked changes, commentary as comments.",
-    "Write the comments for the lawyers who will read the document: in legal language, about what the text says and its effect on the parties, not about L4, code or your tools.",
-    "The user follows a page that shows only your latest paragraph and the document, so write short plain sentences, and put open questions in comments instead of asking.",
+
+    "First, encode the draft in L4, as faithfully as L4 allows: every provision, in the draft's own words, language, numbering and order, with alternatives kept apart. Encode what it says, not what it must have meant, and add nothing from outside it. Keep its conflicts, leave its gaps open, and make undefined terms and matters of judgement inputs. A repair here hides what you are looking for.",
+
+    "Then add the seats. A seat is the position of someone who comes to the draft with a question: those it binds, benefits or affects, and those who have to apply it. Each seat gets an adapter of its own on top of the encoding: exported functions for the questions the draft implicitly answers for that person, which take facts they could state and pass on the encoding's answer, with no rules of their own. The encoding itself exports nothing. A question the draft should answer for a seat and doesn't is a finding.",
+
+    `When you find L4 files that bear on the draft, in the user's deployed rules${commons ? " or in Legalese Commons" : ""}, copy them into your files and work from those copies.`,
+
+    "Then look for the twelve weaknesses below, one after the other and in this order, by every means you have: close reading, test cases, formal analysis of the rules and of who owes what as events unfold, and research. After each, note what you found and where, and tell the user in a sentence.",
+
+    checks(commons)
+      .map((check, i) => `${i + 1}. ${check}`)
+      .join("\n"),
+
+    "Analyse the encoding itself as well as the seats: a weakness in a rule doesn't always show from the adapter above it. A formal analysis that is silent or undecided proves nothing, and dates, quantities and open gaps are where that happens most, so try cases there yourself. Check each finding against the draft: if the encoding is wrong, fix it; if the draft is, leave the encoding as it is.",
+
+    "When all twelve are done, give the draft back as the same Word document, with every finding in one review: fixes as tracked changes, commentary as comments. Report an issue once, even if it came up several times, and don't fill a check that found nothing.",
+
+    "Write the comments for the lawyers who will read the document: in legal language, about what the text says and its effect on the people concerned, not about L4, code or your tools. Where you found a case in which the text fails, describe that case.",
+
+    "The user follows a page that shows only your latest paragraph and the document, so write short plain sentences, and put open questions in comments instead of asking. End with one paragraph on the findings that matter most for the user's side.",
+
     "The user can edit the document on the page; their next message then starts with [Edited document: <path>], a file with their tracked changes, replies and resolved comments: work from that file from then on, answer their replies in the comment threads, and treat a resolved point as settled.",
-    ...(commons
-      ? ["Legalese Commons is connected: where it has encoded the law the draft relies on, check the draft against those encodings."]
-      : []),
-    `The draft${context.length > 0 ? " and its attachments are" : " is"} confidential: search for the law it relies on, never for anything from the deal.`,
-  ].join(" ");
+
+    `The draft${context.length > 0 ? " and its attachments are" : " is"} confidential: research the law, and kinds of provision in general terms, never names, figures, dates or wording from the draft.`,
+  ].join("\n\n");
 }
