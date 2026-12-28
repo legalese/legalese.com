@@ -983,9 +983,23 @@
     transform 0.35s ease;
   overflow-wrap: anywhere;
 }
+.dbg .statement.clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
 .dbg .statement.out {
   opacity: 0;
   transform: translateY(4px);
+}
+.dbg .elapsed {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--g400);
+  font-variant-numeric: tabular-nums;
 }
 .dbg .statement.error {
   color: #b45309;
