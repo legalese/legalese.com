@@ -29,7 +29,7 @@ function checks(commons: boolean): string[] {
     "Circular and idle provisions. Rules or definitions that depend on themselves, and provisions that can never apply or change nothing. Evaluating a circular rule may never finish.",
     `Conflict with outside law. Law the draft relies on that is not in force or doesn't say what the draft assumes, and law that overrides or voids a provision whatever the draft says. Look in ${
       commons ? "Legalese Commons, which is connected, in " : ""
-    }the user's deployed rules and on the web, and rely on official sources. Start research only once the encoding is done. Copy in any L4 files that bear on the draft. Keep that law apart from the draft's encoding, and test the draft against it.`,
+    }the user's deployed rules and on the web, and rely on official sources. Copy in any L4 files that bear on the draft. Keep that law apart from the draft's encoding, and test the draft against it.`,
   ];
 }
 
@@ -53,11 +53,11 @@ export function reviewInstructions({
         ]
       : []),
 
-    "First, encode the draft in L4, as faithfully as L4 allows: every provision, in the draft's own words, language, numbering and order, with alternatives kept apart. Encode what it says, not what it must have meant, and add nothing from outside it. Keep its conflicts, leave its gaps open, and make undefined terms and matters of judgement inputs. Account for every provision: encode it, or say why there is nothing to encode. Where wording has more than one reading, encode each and choose none. A repair here hides what you are looking for.",
+    "First, encode the draft in L4, as faithfully as L4 allows: every provision, in the draft's own words, language, numbering and order, with alternatives kept apart. Encode what it says, not what it must have meant, and add nothing from outside it. Keep its conflicts, leave its gaps open, and make undefined terms and matters of judgement inputs. Keep numbers and periods as values. Account for every provision: encode it, or say why there is nothing to encode. Where wording has more than one reading, encode each as a rule that gives an answer, compare them, and choose none. A refusal records a gap; it doesn't prove one. A repair here hides what you are looking for. Start research only once the encoding is done.",
 
-    "Then add the seats. A seat is the position of someone who comes to the draft with a question: those it binds, benefits or affects, and those who have to apply it. Each seat gets an adapter of its own on top of the encoding: exported functions for the questions the draft implicitly answers for that person, which take facts they could state and pass on the encoding's answer, with no rules of their own. The encoding itself exports nothing. A question the draft should answer for a seat and doesn't is a finding.",
+    "Then add the seats. A seat is the position of someone who comes to the draft with a question: those it binds, benefits or affects, and those who have to apply it. Each seat gets an adapter of its own on top of the encoding: exported functions for the questions the draft implicitly answers for that person, which take facts they could state, call the encoding and pass on its answer, and never restate a rule. The encoding itself exports nothing. A question the draft should answer for a seat and doesn't is a finding.",
 
-    "Then look for the twelve weaknesses below, one after the other and in this order, by every means you have: close reading, test cases, formal analysis of the rules and of who owes what as events unfold, and research. For each, list the candidates from the text, then test them: state what should hold for every input and try to refute it. Report the case that does, and drop a candidate that neither a case nor the wording itself bears out. Tests that repeat the encoding prove nothing. Tell the user the result in a sentence before going on.",
+    "Then look for the twelve weaknesses below, one after the other and in this order, by every means you have: close reading, test cases, formal analysis of the rules and of who owes what as events unfold, and research. For each, list the candidates from the text, then test them: state what should hold for every input and try to refute it. Report the case that does, and drop a candidate that neither a case nor the wording itself bears out. Tests that repeat the encoding prove nothing. Before going on, tell the user in a sentence which test you ran and what it showed.",
 
     checks(commons)
       .map((check, i) => `${i + 1}. ${check}`)
@@ -65,7 +65,7 @@ export function reviewInstructions({
 
     "Analyse the encoding itself as well as the seats: a weakness in a rule doesn't always show from the adapter above it. A formal analysis that is silent or undecided proves nothing, and dates, quantities and open gaps are where that happens most, so try cases there yourself. Check each finding against the draft: if the encoding is wrong, fix it; if the draft is, leave the encoding as it is.",
 
-    "At the end, deliver the original Word document with comments and tracked changes. Report an issue once, even if it came up several times, and don't fill a check that found nothing.",
+    "At the end, deliver the original Word document with comments and tracked changes. Where a finding has better wording, make it a tracked change. If you must rebuild the document, correct nothing. Report an issue once, even if it came up several times, and don't fill a check that found nothing.",
 
     "Write the comments for the lawyers who will read the document: in legal language, about what the text says and its effect on the people concerned, not about L4, seats, files or tools. Where you found a case in which the text fails, describe that case.",
 
