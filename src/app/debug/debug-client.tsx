@@ -310,6 +310,28 @@ function DownloadIcon() {
   );
 }
 
+/** Time since the turn started, counting up each second, so a long step
+ *  doesn't look like a page that stopped. Without a start, it counts from
+ *  when it first shows. */
+function Elapsed({ since }: { since?: number }) {
+  const [shownAt] = useState(() => Date.now());
+  const [now, setNow] = useState(shownAt);
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const total = Math.max(0, Math.floor((now - (since ?? shownAt)) / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, "0");
+  const text = h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+  return (
+    <div className="elapsed" role="timer">
+      {text}
+    </div>
+  );
+}
+
 /** The § outline at rest, where the spinner was. */
 function RestMark() {
   return (
@@ -1246,26 +1268,35 @@ function RunView({
           ? `s${model.statementSeq}`
           : `l${launchStatus}`
         : `e${model.ends.length}`;
+  // What Legalese AI says while it works shows in three lines at most; a
+  // question, an error or the end of a turn shows whole.
+  const statementClamp = busy && !fatal && !startError && !model.question;
+  // The turn's own message dates its start, so a reload keeps counting.
+  const turnStart = model.activeTurnId
+    ? model.entries.find((e) => e.turnId === model.activeTurnId)?.ts
+    : undefined;
   const fileEntry = model.entries.find((e) => e.attachments.length > 0);
   const fileName =
     fileEntry?.attachments[0]?.name ?? (info.title ? `${info.title}.docx` : "Draft.docx");
 
   // Fade between statements.
-  const [shown, setShown] = useState({ key: statementKey, text: statement });
+  const [shown, setShown] = useState({ key: statementKey, text: statement, clamp: statementClamp });
   const [fading, setFading] = useState(false);
   useEffect(() => {
     if (statementKey === shown.key) {
-      if (statement !== shown.text) setShown({ key: statementKey, text: statement });
+      if (statement !== shown.text || statementClamp !== shown.clamp) {
+        setShown({ key: statementKey, text: statement, clamp: statementClamp });
+      }
       return;
     }
     setFading(true);
     const t = window.setTimeout(() => {
-      setShown({ key: statementKey, text: statement });
+      setShown({ key: statementKey, text: statement, clamp: statementClamp });
       setFading(false);
     }, 350);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statementKey, statement]);
+  }, [statementKey, statement, statementClamp]);
 
   // Keep the newest part of the trail in view.
   useEffect(() => {
@@ -1534,11 +1565,14 @@ function RunView({
             <div className="status">
               {busy ? <SectionSpinner size={64} /> : <RestMark />}
               <div
-                className={`statement${fading ? " out" : ""}${fatal || (lastEnd?.error && !lastEnd.limit && !busy) ? " error" : ""}`}
+                className={`statement${shown.clamp ? " clamp" : ""}${fading ? " out" : ""}${fatal || (lastEnd?.error && !lastEnd.limit && !busy) ? " error" : ""}`}
                 aria-live="polite"
               >
                 {shown.text}
               </div>
+              {busy && !model.question && (
+                <Elapsed key={model.activeTurnId ?? "launch"} since={turnStart} />
+              )}
               {!busy && lastEnd && <LimitAction limit={lastEnd.limit} />}
               {!busy && lastEnd && (
                 <TurnActions
