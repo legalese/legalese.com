@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useConsole } from "./console-context";
+import { ForwardToOnboarding, ONBOARDING_PATH } from "./forward-to-onboarding";
 import { AUTH_API_URL } from "@/lib/constants";
 import {
   SESSION_TOKEN_KEY,
@@ -410,23 +411,8 @@ export function ConsoleNav({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!session.organizationId && pathname !== "/console/onboarding") {
-    return (
-      <div className="flex flex-col items-center justify-center py-24 gap-6">
-        <h1 className="text-2xl font-bold font-merriweather">
-          Join your team on Legalese
-        </h1>
-        <p className="text-gray-600 text-center max-w-md">
-          Contact your administrator for an invite, or create a new organization now if you want to start fresh.
-        </p>
-        <Link
-          href="/console/onboarding"
-          className="text-sm text-accent hover:underline"
-        >
-          Create a new organization
-        </Link>
-      </div>
-    );
+  if (!session.organizationId && pathname !== ONBOARDING_PATH) {
+    return <ForwardToOnboarding />;
   }
 
   const permissions = session.permissions ?? [];
@@ -434,7 +420,7 @@ export function ConsoleNav({ children }: { children: React.ReactNode }) {
   return (
     <div>
       {/* Tabs — only shown when user has an org context */}
-      {session.organizationId && pathname !== "/console/onboarding" ? (
+      {session.organizationId && pathname !== ONBOARDING_PATH ? (
         <>
           <div className="overflow-x-auto -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 pr-8">
             <nav className="flex whitespace-nowrap">

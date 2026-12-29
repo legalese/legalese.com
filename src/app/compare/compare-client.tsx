@@ -6,7 +6,7 @@ import { SERVICE_DOMAIN } from "@/lib/constants";
 import "katex/dist/katex.min.css";
 import markdownToHtml from "./markdown-math";
 import { useConsole } from "../console/console-context";
-import { OrgSetup } from "../console/org-setup";
+import { ForwardToOnboarding } from "../console/forward-to-onboarding";
 import { authHeaders } from "../console/console-utils";
 import { startLogin } from "@/lib/auth-login";
 import {
@@ -885,10 +885,10 @@ export function CompareClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingAutorun, loading, session]);
 
-  // A fresh sign-up lands here without an organization: the org gate
-  // below replaces the form, and creating the org bounces through two
-  // more full-page redirects. Re-stash the draft so it survives them
-  // and the run auto-starts once the org-scoped session arrives.
+  // A fresh sign-up lands here without an organization and is sent to
+  // onboarding, and creating the org bounces through two more full-page
+  // redirects. Re-stash the draft so it survives them and the run
+  // auto-starts once the org-scoped session arrives.
   const needsOrg = !!session && !session.organizationId;
   useEffect(() => {
     if (!pendingAutorun || !needsOrg) return;
@@ -1139,21 +1139,9 @@ export function CompareClient({
 
   return (
     <div className="space-y-8">
-      {/* ── Org gate: a signed-in account without an organization must
-             create one before comparing (runs are org-scoped) ── */}
-      {needsOrg && (
-        <div className="flex flex-col items-center justify-center py-16 gap-6 text-center">
-          <h1 className="text-2xl font-bold font-merriweather">
-            Create an organization to use Compare
-          </h1>
-          <p className="text-gray-600 max-w-md">
-            Comparisons run under your organization on Legalese Cloud.
-            Create one now — or ask your administrator for an invite if
-            your team already has one.
-          </p>
-          <OrgSetup returnTo="/compare" />
-        </div>
-      )}
+      {/* An account without an organization joins or creates one first:
+          runs are org-scoped. */}
+      {needsOrg && <ForwardToOnboarding />}
 
       {!needsOrg && !columns && (
         <div className="text-center pt-8">

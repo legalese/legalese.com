@@ -4,7 +4,7 @@ import "./debug.css";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useConsole } from "../console/console-context";
-import { OrgSetup } from "../console/org-setup";
+import { ForwardToOnboarding } from "../console/forward-to-onboarding";
 import { SectionSpinner } from "../console/section-spinner";
 import { startLogin } from "@/lib/auth-login";
 import { EXTENSION_URL, cloneLink } from "@/lib/vscode-clone";
@@ -502,21 +502,7 @@ export function DebugClient({ discordUrl }: { discordUrl?: string | null }) {
     );
   }
 
-  if (needsOrg) {
-    return (
-      <div className="flex flex-col items-center justify-center py-16 gap-6 text-center px-4">
-        <h1 className="text-2xl font-bold font-merriweather">
-          Create an organization to debug a draft
-        </h1>
-        <p className="text-gray-600 max-w-md">
-          Legalese AI sessions run under your organization on Legalese Cloud.
-          Create one now, or ask your administrator for an invite if your team
-          already has one.
-        </p>
-        <OrgSetup returnTo="/debug" />
-      </div>
-    );
-  }
+  if (needsOrg) return <ForwardToOnboarding />;
 
   if (sid || launch) {
     return (

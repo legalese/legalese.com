@@ -18,8 +18,8 @@ export function OrgSetup({
 }: {
   /**
    * Path (on this site) the user lands on after the org is created and
-   * the session is re-issued for it. Defaults to the console; the
-   * compare page passes "/compare" so drafters return to their run.
+   * the session is re-issued for it. Defaults to the console; onboarding
+   * passes the page that sent the user there.
    */
   returnTo?: string;
 } = {}) {
