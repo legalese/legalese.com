@@ -9,7 +9,7 @@ import "./commons.css";
 
 const REPO_URL = "https://github.com/legalese/commons";
 const EXTENSION_URL = "https://marketplace.visualstudio.com/items?itemName=legalese.l4-vscode";
-const MCP_URL = "https://commons.utility.workers.dev/";
+const MCP_URL = "https://commons.legalese.workers.dev/";
 const SKILL_URL = `${REPO_URL}/blob/main/.claude/skills/encoding-a-subject/SKILL.md`;
 
 const TITLE = "Legalese Commons";

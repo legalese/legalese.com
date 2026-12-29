@@ -5,7 +5,7 @@
 // search for: a draft can be any kind of legal text, in any language.
 
 /** The Legalese Commons MCP server, attached when the reader ticks it. */
-export const COMMONS_MCP = { name: "commons", url: "https://commons.utility.workers.dev/" };
+export const COMMONS_MCP = { name: "commons", url: "https://commons.legalese.workers.dev/" };
 
 /** A file attached with the draft as context; a Word file is in `data/` too. */
 export interface ContextFile {
