@@ -113,7 +113,8 @@ export function ConsoleShell({
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (data?.authenticated) {
-            setSession(data);
+            // A session outside any organization comes without permissions.
+            setSession({ ...data, permissions: Array.isArray(data.permissions) ? data.permissions : [] });
             // Only populate localStorage from the session response when we
             // did NOT just capture a URL token. The URL token represents
             // an explicit, up-to-date login and must win over whatever the
