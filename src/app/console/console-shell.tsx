@@ -142,7 +142,7 @@ export function ConsoleShell({
 
   return (
     <WorkOsWidgets
-      theme={{ accentColor: "crimson" }}
+      theme={{ accentColor: "crimson", radius: "small" }}
       style={{ "--heading-font-family": "var(--font-merriweather)" } as React.CSSProperties}
     >
       <ConsoleContext.Provider

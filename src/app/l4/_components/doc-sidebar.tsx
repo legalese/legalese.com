@@ -37,14 +37,14 @@ export default function DocSidebar({ sections, baseRoute = '/l4', isOpen = true,
     const expanded = hasChildren && (toggled[item.href] ?? containsActive(item));
 
     return (
-      <li key={item.href} className="my-0.5">
+      <li key={item.href}>
         <div className="flex items-center">
           <Link
             href={hrefFor(item)}
-            className={`flex-1 block py-1.5 px-3 text-sm rounded-md transition-colors ${
+            className={`flex-1 block py-1 px-3 text-sm rounded transition-colors ${
               active
-                ? 'bg-accent/10 text-accent font-medium'
-                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                ? 'bg-accent/10 text-accent font-medium shadow-[inset_2px_0_0_#c8376a]'
+                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-200/60'
             }`}
             style={{ paddingLeft: `${12 + depth * 12}px` }}
             aria-current={active ? 'page' : undefined}
@@ -55,7 +55,7 @@ export default function DocSidebar({ sections, baseRoute = '/l4', isOpen = true,
             <button
               type="button"
               onClick={() => setToggled((t) => ({ ...t, [item.href]: !expanded }))}
-              className="ml-1 p-1 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100"
+              className="ml-1 p-1 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-200/60"
               aria-expanded={expanded}
               aria-label={`${expanded ? 'Hide' : 'Show'} pages under ${item.title}`}
             >
@@ -71,7 +71,7 @@ export default function DocSidebar({ sections, baseRoute = '/l4', isOpen = true,
           )}
         </div>
         {expanded && (
-          <ul className="mt-0.5">
+          <ul>
             {item.children!.map((child) => renderNavItem(child, depth + 1))}
           </ul>
         )}
@@ -81,13 +81,13 @@ export default function DocSidebar({ sections, baseRoute = '/l4', isOpen = true,
 
   const renderSections = () =>
     sections.map((section, index) => (
-      <div key={section.title || `section-${index}`} className={index > 0 ? 'mt-8' : ''}>
+      <div key={section.title || `section-${index}`} className={index > 0 ? 'mt-6' : ''}>
         {section.title && (
-          <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3 px-3">
+          <h3 className="font-sans text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1.5 px-3">
             {section.title}
           </h3>
         )}
-        <ul className="space-y-0.5">
+        <ul>
           {section.items.map((item) => renderNavItem(item))}
         </ul>
       </div>

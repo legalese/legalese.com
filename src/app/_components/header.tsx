@@ -22,7 +22,7 @@ const Header = () => {
       <nav className="flex flex-wrap justify-center gap-4 md:gap-6 mt-4 md:mt-0">
         <Link
           href="/commons"
-          className="text-sm font-medium hover:text-accent transition-colors font-merriweather"
+          className="text-sm font-medium hover:text-accent transition-colors"
         >
           Commons
         </Link>
@@ -30,12 +30,12 @@ const Header = () => {
           <Link 
             key={page.slug}
             href={`/${page.slug}`} 
-            className="text-sm font-medium hover:text-accent transition-colors font-merriweather"
+            className="text-sm font-medium hover:text-accent transition-colors"
           >
             {page.navTitle || page.title}
           </Link>
         ))}
-        <Link href="/posts" className="text-sm font-medium hover:text-accent transition-colors font-merriweather">
+        <Link href="/posts" className="text-sm font-medium hover:text-accent transition-colors">
           Blog
         </Link>
         {headerExternalLinks.map((link, i) => {
@@ -49,8 +49,8 @@ const Header = () => {
               rel="noopener noreferrer"
               className={
                 isLast
-                  ? "text-sm font-medium text-accent hover:text-accent-hover transition-colors font-merriweather"
-                  : "text-sm font-medium hover:text-accent transition-colors font-merriweather"
+                  ? "text-sm font-medium text-accent hover:text-accent-hover transition-colors"
+                  : "text-sm font-medium hover:text-accent transition-colors"
               }
             >
               {link.navTitle || link.title}{isLast && " →"}

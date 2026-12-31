@@ -63,7 +63,7 @@ export default function DocContent({ html }: DocContentProps) {
 
       // Create header with "Run code" button
       const header = document.createElement('div');
-      header.className = 'bg-gray-100 px-4 py-2 text-sm font-mono text-gray-600 border-b border-gray-200 flex items-center justify-between';
+      header.className = 'bg-gray-50 pl-3 pr-1.5 py-1.5 text-sm font-mono text-gray-600 border-b border-gray-200 flex items-center justify-between';
       header.innerHTML = `
         <span class="text-xs text-gray-400">L4</span>
         <a href="${playgroundUrl}" target="l4-code" class="l4-run-button inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-white bg-[#c8376a] hover:bg-[#a62d56] rounded transition-colors">

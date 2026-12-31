@@ -16,8 +16,8 @@ const CoverImage = ({ title, src, slug, className }: Props) => {
     <Image
       src={src}
       alt={`Cover Image for ${title}`}
-      className={cn("shadow-sm", className || "w-full", {
-        "hover:shadow-lg transition-shadow duration-200": slug,
+      className={cn("rounded-lg", className || "w-full", {
+        "hover:opacity-90 transition-opacity duration-200": slug,
       })}
       {...(useFill 
         ? { fill: true, sizes: "(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" }

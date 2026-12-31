@@ -62,16 +62,16 @@ export default function DocHeader({ onMenuToggle, hasNavigation = true }: DocHea
         </div>
         
         {/* Right: Navigation + Online IDE button */}
-        <div className="flex items-center gap-4 flex-shrink-0">
-          <nav className="hidden md:flex items-center gap-1">
+        <div className="flex items-center self-stretch gap-4 flex-shrink-0">
+          <nav className="hidden md:flex items-stretch self-stretch gap-1">
             {DOC_TABS.map((tab) => (
               <Link
                 key={tab.slug}
                 href={`/l4${tab.slug ? `/${tab.slug}` : ''}`}
-                className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                className={`flex items-center px-3 text-sm font-medium border-y-2 border-t-transparent -mb-px transition-colors ${
                   activeTab === tab.slug
-                    ? 'bg-accent/10 text-accent'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                    ? 'border-b-accent text-gray-900'
+                    : 'border-b-transparent text-gray-500 hover:text-gray-900'
                 }`}
               >
                 {tab.name}
@@ -83,7 +83,7 @@ export default function DocHeader({ onMenuToggle, hasNavigation = true }: DocHea
             href="https://play.legalese.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden lg:flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-accent hover:bg-accent/90 rounded-md transition-colors"
+            className="hidden lg:flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-white bg-accent hover:bg-accent-hover rounded-md transition-colors"
           >
             <svg
               className="w-4 h-4"
@@ -105,15 +105,15 @@ export default function DocHeader({ onMenuToggle, hasNavigation = true }: DocHea
       
       {/* Mobile tabs */}
       <div className="md:hidden overflow-x-auto border-t border-gray-100">
-        <nav className="flex px-4 py-2 gap-1">
+        <nav className="flex px-2 gap-1">
           {DOC_TABS.map((tab) => (
             <Link
               key={tab.slug}
               href={`/l4${tab.slug ? `/${tab.slug}` : ''}`}
-              className={`px-3 py-1.5 text-sm font-medium rounded-md whitespace-nowrap transition-colors ${
+              className={`px-3 pt-2.5 pb-2 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
                 activeTab === tab.slug
-                  ? 'bg-accent/10 text-accent'
-                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                  ? 'border-accent text-gray-900'
+                  : 'border-transparent text-gray-500 hover:text-gray-900'
               }`}
             >
               {tab.name}

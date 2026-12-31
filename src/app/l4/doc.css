@@ -72,8 +72,8 @@
 /* Code */
 .doc-content code:not(pre code) {
   background: #f3f4f6;
-  padding: 0.2rem 0.4rem;
-  border-radius: 0.25rem;
+  padding: 0.15rem 0.35rem;
+  border-radius: 2px;
   font-size: 0.875em;
 }
 
@@ -81,14 +81,14 @@
   background: #fdfdfd;
   border: 1px solid #e5e7eb;
   padding: 0.2rem 0.4rem;
-  border-radius: 0.5rem;
+  border-radius: 4px;
   overflow-x: auto;
   margin-bottom: 1rem;
 }
 
 /* Blockquotes */
 .doc-content blockquote {
-  border-left: 4px solid #e5e7eb;
+  border-left: 2px solid #d1d5db;
   padding-left: 1rem;
   margin-left: 0;
   color: #6b7280;
@@ -125,7 +125,7 @@
 .doc-content img {
   max-width: 100%;
   height: auto;
-  border-radius: 0.5rem;
+  border-radius: 4px;
 }
 
 .doc-content img[src$="l4.svg"] {

@@ -163,9 +163,9 @@ button.cmn-link {
   width: 210px;
   background: #fff;
   border: 1px solid var(--cmn-line);
-  border-radius: 12px;
+  border-radius: 4px;
   padding: 12px 14px;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 14px 30px -10px rgba(120, 53, 15, 0.28);
+  box-shadow: 0 2px 8px rgba(120, 53, 15, 0.18);
   font-size: 13px;
   line-height: 1.45;
 }
@@ -181,10 +181,10 @@ button.cmn-link {
 /* The search card, over the bottom of the map. */
 .cmn-search {
   background: #fff;
-  border-radius: 16px;
+  border-radius: 6px;
   padding: 18px 18px 16px;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.95) inset, 0 24px 48px -16px rgba(120, 53, 15, 0.28),
-    0 2px 6px rgba(17, 24, 39, 0.06);
+  border: 1px solid #e8dcc0;
+  box-shadow: 0 2px 8px rgba(120, 53, 15, 0.14);
 }
 .cmn-field {
   display: flex;
@@ -193,13 +193,13 @@ button.cmn-link {
   height: 56px;
   padding: 0 16px;
   background: #fff;
-  border: 1.5px solid #e5e7eb;
-  border-radius: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
 }
 .cmn-field:focus-within {
   background: #fff;
   border-color: var(--cmn-accent);
-  box-shadow: 0 0 0 3px rgba(200, 55, 106, 0.12);
+  box-shadow: 0 0 0 1px var(--cmn-accent);
 }
 .cmn-field input {
   flex: 1;
@@ -220,12 +220,12 @@ button.cmn-link {
   color: #6b7280;
   background: #fff;
   border: 1px solid #d1d5db;
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 2px 6px;
 }
 .cmn-select {
   border: 1px solid #e5e7eb;
-  border-radius: 8px;
+  border-radius: 3px;
   padding: 4px 8px;
   background: #fff;
   color: #111827;
@@ -234,7 +234,7 @@ button.cmn-link {
 
 .cmn-result {
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 4px;
 }
 .cmn-result.on {
   background: #fffbf2;
@@ -243,21 +243,20 @@ button.cmn-link {
 .cmn-result.open {
   background: #fff;
   border-color: #efe4cc;
-  box-shadow: 0 10px 24px -14px rgba(120, 53, 15, 0.3);
 }
 .cmn-result-head {
   display: block;
   width: 100%;
   text-align: left;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: 4px;
 }
 .cmn-result-head:hover,
 .cmn-result.open .cmn-result-head {
   background: #fffbf2;
 }
 .cmn-result.open .cmn-result-head {
-  border-radius: 11px 11px 0 0;
+  border-radius: 3px 3px 0 0;
 }
 
 .cmn-detail {
@@ -266,7 +265,7 @@ button.cmn-link {
 .cmn-status {
   margin-top: 20px;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: 3px;
   background: #fffbeb;
   color: #78350f;
   font-size: 14px;
@@ -329,8 +328,8 @@ button.cmn-link {
   gap: 8px;
   background: var(--cmn-accent);
   color: #fff;
-  border: 2px solid var(--cmn-accent);
-  border-radius: 10px;
+  border: 1px solid var(--cmn-accent);
+  border-radius: 3px;
   padding: 8px 18px;
   font-weight: 600;
   font-size: 15px;
@@ -358,9 +357,9 @@ button.cmn-link {
   width: 300px;
   background: #fff;
   border: 1px solid #efe4cc;
-  border-radius: 12px;
+  border-radius: 4px;
   padding: 14px 16px;
-  box-shadow: 0 18px 40px -14px rgba(120, 53, 15, 0.35);
+  box-shadow: 0 2px 8px rgba(120, 53, 15, 0.2);
   font-size: 14px;
   line-height: 1.5;
   color: #374151;
@@ -374,6 +373,6 @@ button.cmn-link {
   margin-top: 12px;
   max-width: 560px;
   padding: 14px 16px;
-  border-radius: 12px;
+  border-radius: 4px;
   background: #f3f4f6;
 }
