@@ -150,7 +150,7 @@ export default function DocSearch() {
     <div ref={containerRef} className="relative w-full max-w-[400px]">
       <button
         onClick={() => setIsOpen(true)}
-        className="flex items-center justify-between px-3 py-1.5 text-sm text-gray-500 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors w-full"
+        className="flex items-center justify-between px-3 py-1.5 text-sm text-gray-500 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-md transition-colors w-full"
       >
         <span className="flex items-center gap-2">
           <svg
@@ -238,7 +238,7 @@ export default function DocSearch() {
                 onClick={() => navigateToResult(result)}
                 onMouseEnter={() => setSelectedIndex(idx)}
                 className={`w-full text-left px-4 py-3 border-b border-gray-100 last:border-b-0 transition-colors ${
-                  idx === selectedIndex ? 'bg-blue-50' : 'hover:bg-gray-50'
+                  idx === selectedIndex ? 'bg-accent/10' : 'hover:bg-gray-50'
                 }`}
               >
                 <div className="flex items-start gap-3">

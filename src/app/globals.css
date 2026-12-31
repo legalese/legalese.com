@@ -62,7 +62,7 @@
 
 /* Blockquotes */
 .prose blockquote {
-  @apply border-l-4 border-amber-100 bg-gradient-to-r from-amber-50 to-transparent pl-6 pr-4 py-4 italic text-gray-700;
+  @apply border-l-2 border-accent/60 bg-amber-50/60 pl-6 pr-4 py-4 italic text-gray-700;
 }
 
 .prose blockquote p {
@@ -119,11 +119,11 @@
 }
 
 .prose th {
-  @apply bg-amber-50 border border-gray-300 px-4 py-2 text-left font-semibold;
+  @apply bg-amber-50 border border-gray-200 px-4 py-2 text-left font-semibold;
 }
 
 .prose td {
-  @apply border border-gray-300 px-4 py-2;
+  @apply border border-gray-200 px-4 py-2;
 }
 
 .prose tr:nth-child(even) {
@@ -141,7 +141,7 @@
   width: 120px;
   height: 120px;
   object-fit: cover;
-  border-radius: 12px;
+  border-radius: 4px;
   margin: 0 0 1rem 1.5rem;
 }
 

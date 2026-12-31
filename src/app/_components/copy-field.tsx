@@ -19,7 +19,7 @@ export function CopyField({
   translucent?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
-  const border = translucent ? "border-gray-300/50" : "border-gray-300";
+  const border = translucent ? "border-gray-300" : "border-gray-300";
   const copy = () => {
     navigator.clipboard.writeText(value).then(
       () => {
@@ -31,8 +31,8 @@ export function CopyField({
   };
   return (
     <div
-      className={`flex overflow-hidden rounded-[10px] border-[1.5px] ${border} focus-within:border-accent ${
-        translucent ? "bg-white/50 backdrop-blur-[2px]" : "bg-white"
+      className={`flex overflow-hidden rounded-md border ${border} focus-within:border-accent ${
+        translucent ? "bg-white/70 backdrop-blur-[2px]" : "bg-white"
       }`}
     >
       <input
@@ -50,7 +50,7 @@ export function CopyField({
           onClick={copy}
           aria-label={copied ? "Copied" : "Copy"}
           title={copied ? "Copied" : "Copy"}
-          className={`border-l-[1.5px] ${border} px-3 text-gray-500 hover:bg-white/60 hover:text-gray-900`}
+          className={`border-l ${border} px-3 text-gray-500 hover:bg-white/60 hover:text-gray-900`}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             {copied ? (
@@ -67,7 +67,7 @@ export function CopyField({
         <button
           type="button"
           onClick={copy}
-          className="border-l-[1.5px] border-gray-300 bg-white px-4 text-sm font-semibold text-accent hover:bg-pink-50"
+          className="border-l border-gray-300 bg-white px-4 text-sm font-semibold text-accent hover:bg-pink-50"
         >
           {copied ? "Copied" : "Copy"}
         </button>

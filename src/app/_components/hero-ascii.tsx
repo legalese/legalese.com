@@ -45,7 +45,7 @@ const STYLES: { color: keyof typeof COLORS; alpha: number; weight: number }[] = 
 const KEYWORDS = new Set(
   (
     "GIVEN GIVETH DECIDE DECLARE IF THEN ELSE AND OR NOT MEANS IS A AN HAS ONE OF PARTY MUST MAY SHANT " +
-    "WITHIN HENCE LEST WHERE CONSIDER WHEN OTHERWISE TRUE FALSE FULFILLED EXACTLY PROVIDED"
+    "WITHIN HENCE LEST WHERE CONSIDER WHEN BRANCH OTHERWISE TRUE FALSE FULFILLED EXACTLY PROVIDED"
   ).split(" ")
 );
 const TYPES = new Set(["BOOLEAN", "NUMBER", "STRING"]);
@@ -109,9 +109,9 @@ const CLAUSES = [
       "GIVEN weeks IS A NUMBER",
       "GIVETH A NUMBER",
       "`notice period in days` weeks MEANS",
-      "    IF      weeks < 26  THEN 1",
-      "    ELSE IF weeks < 104 THEN 7",
-      "    ELSE 28",
+      "    BRANCH IF weeks < 26  THEN 1",
+      "           IF weeks < 104 THEN 7",
+      "           OTHERWISE 28",
     ],
   },
   {

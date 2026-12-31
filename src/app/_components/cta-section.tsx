@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export function CtaSection() {
   return (
-    <section className="mb-20 text-center py-16 bg-gradient-to-r from-amber-50 to-orange-50 rounded-2xl">
+    <section className="mb-20 text-center py-16 bg-amber-50/60 border border-amber-100 rounded-lg">
       <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-6">
         Ready to explore computational law?
       </h2>
@@ -10,10 +10,10 @@ export function CtaSection() {
         Join our community, try L4, or get in touch to learn how we&apos;re building
         the future of legal technology.
       </p>
-      <div className="flex flex-wrap justify-center gap-4">
+      <div className="flex flex-wrap justify-center gap-3">
         <Link
           href="/community"
-          className="bg-accent text-white border-2 border-accent px-8 py-3 rounded-lg font-medium hover:bg-accent-hover hover:border-accent-hover transition-colors"
+          className="bg-accent text-white border border-accent px-6 py-2.5 rounded-md font-medium hover:bg-accent-hover hover:border-accent-hover transition-colors"
         >
           Join the Community
         </Link>
@@ -21,7 +21,7 @@ export function CtaSection() {
           href="https://github.com/legalese/l4-ide"
           target="_blank"
           rel="noopener noreferrer"
-          className="border-2 border-gray-900 px-8 py-3 rounded-lg font-medium hover:bg-gray-900 hover:text-white transition-colors"
+          className="border border-gray-900 px-6 py-2.5 rounded-md font-medium hover:bg-gray-900 hover:text-white transition-colors"
         >
           Star on GitHub
         </a>
